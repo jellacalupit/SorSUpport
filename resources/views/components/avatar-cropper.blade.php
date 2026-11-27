@@ -31,7 +31,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (() => {
         const modal = document.querySelector('[data-avatar-cropper="{{ $input }}"]');
         const input = document.getElementById('{{ $input }}');

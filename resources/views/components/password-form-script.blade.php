@@ -7,7 +7,7 @@
     - a [data-password-rules-list] with [data-rule="length|uppercase|number"] items
     - per input: a [data-toggle-password="<input id>"] button and a [data-valid-icon="<input id>"] check mark
 --}}
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (() => {
         const form = document.getElementById(@js($form));
         const toggleButton = document.getElementById(@js($toggle));

@@ -957,7 +957,7 @@
         </div>
     </div>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (() => {
     const bulkUploadInput = document.getElementById('bulk-upload-input');
     const bulkUploadForm = document.getElementById('bulk-upload-form');

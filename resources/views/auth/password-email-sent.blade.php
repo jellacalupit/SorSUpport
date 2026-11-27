@@ -3,16 +3,15 @@
 @section('content')
 <div class="grid min-h-screen place-items-center bg-sidebar px-5 py-12">
     <div class="relative w-full max-w-md rounded-2xl bg-card p-6 text-center shadow-lg sm:p-8">
-        <button
-            type="button"
-            onclick="window.location.href='{{ route('login') }}'"
+        <a
+            href="{{ route('login') }}"
             aria-label="Close"
             class="absolute top-4 right-4 text-muted-foreground"
         >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
             </svg>
-        </button>
+        </a>
 
         <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-9 w-9">

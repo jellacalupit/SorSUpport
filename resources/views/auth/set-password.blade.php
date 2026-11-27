@@ -77,7 +77,7 @@
     </main>
 </div>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
         button.addEventListener('click', () => {
             const input = document.getElementById(button.dataset.togglePassword);

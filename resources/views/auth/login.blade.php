@@ -18,7 +18,7 @@
                 :value="old('username')"
                 autofocus
                 autocomplete="off"
-                oninput="this.value = this.value.replace(/\D/g, '')"
+
                 placeholder="Enter your student or staff ID">
             <x-input-error data-login-error class="text-left text-sm" :messages="$errors->get('username')" />
         </div>
@@ -51,7 +51,7 @@
             <x-input-error data-login-error :messages="$errors->get('password')" />
         </div>
 
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             document.addEventListener('DOMContentLoaded', function () {
                 const input = document.getElementById('password');
                 const usernameInput = document.getElementById('username');

@@ -129,7 +129,7 @@
                                     </p>
                                     <p class="mt-0.5 break-words text-xs text-muted-foreground">{{ $override->description }}</p>
                                 </div>
-                                <form method="POST" action="{{ route('admin.working-calendar.overrides.destroy', $override) }}" onsubmit="return confirm('Remove this calendar override?')">
+                                <form method="POST" action="{{ route('admin.working-calendar.overrides.destroy', $override) }}" data-confirm-submit="Remove this calendar override?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="shrink-0 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted">Remove</button>
@@ -178,7 +178,7 @@
                     </label>
                     <button type="submit" class="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Save override</button>
                 </form>
-                <form x-show="selectedDeleteUrl" x-bind:action="selectedDeleteUrl" method="POST" class="mt-2" onsubmit="return confirm('Remove this calendar override?')">
+                <form x-show="selectedDeleteUrl" x-bind:action="selectedDeleteUrl" method="POST" class="mt-2" data-confirm-submit="Remove this calendar override?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="w-full rounded-md border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">Remove override</button>

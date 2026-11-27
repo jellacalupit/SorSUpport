@@ -540,8 +540,8 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.js" integrity="sha384-6v90QmS9/d+iHiRNobeYCJN+p/WKobPtPwLJrBayxAjyYXYyzWmXX9/GQBoNDYki" crossorigin="anonymous"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}" src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.js" integrity="sha384-6v90QmS9/d+iHiRNobeYCJN+p/WKobPtPwLJrBayxAjyYXYyzWmXX9/GQBoNDYki" crossorigin="anonymous"></script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (() => {
         window.destroyAnalyticsVolumeCharts?.();
         const monthlyTicketVolumes = @js($monthlyTicketVolumes);
@@ -805,7 +805,7 @@
 
         })();
     </script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (() => {
         const analyticsFilterForm = document.querySelector('[data-analytics-filter-form]');
         const statusDropdown = analyticsFilterForm?.querySelector('[data-analytics-status-dropdown]');

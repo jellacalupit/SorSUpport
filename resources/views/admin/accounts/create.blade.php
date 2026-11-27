@@ -240,7 +240,7 @@
 
     </div>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
 
     document.addEventListener('DOMContentLoaded', function () {
 

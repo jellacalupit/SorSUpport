@@ -207,3 +207,15 @@ document.addEventListener('click', async (event) => {
 		window.location.href = link.href;
 	}
 });
+
+document.addEventListener('submit', (event) => {
+    const message = event.target.dataset.confirmSubmit;
+    if (message && !window.confirm(message)) event.preventDefault();
+});
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('a[data-history-back]') && window.history.length > 1) {
+        event.preventDefault();
+        window.history.back();
+    }
+});

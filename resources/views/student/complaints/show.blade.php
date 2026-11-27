@@ -4,7 +4,7 @@
         <!-- Back link and section switch -->
         <div class="mb-2 grid h-9 grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div class="justify-self-start">
-            <a href="{{ route('student.complaints.index') }}" aria-label="Back" onclick="event.preventDefault(); if (window.history.length > 1) { window.history.back(); } else { window.location.href = '{{ route('student.complaints.index') }}'; }" class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:text-base">
+            <a href="{{ route('student.complaints.index') }}" aria-label="Back" data-history-back class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:text-base">
                 <span aria-hidden="true" class="scale-y-150 text-lg leading-none">&lt;</span>
                 Back
             </a>

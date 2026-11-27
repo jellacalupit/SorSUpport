@@ -448,7 +448,7 @@
         </template>
     @endforeach
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (() => {
             const adminDrawer = document.getElementById('admin-ticket-drawer');
             if (adminDrawer && !adminDrawer.dataset.ready) {

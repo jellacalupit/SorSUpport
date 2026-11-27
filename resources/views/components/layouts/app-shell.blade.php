@@ -105,7 +105,7 @@
         </style>
 
         @if ($isAdmin)
-            <script>
+            <script nonce="{{ Vite::cspNonce() }}">
                 (() => {
                     const navigation = performance.getEntriesByType('navigation')[0];
 
@@ -480,7 +480,7 @@
                      ADMIN NAVIGATION SCRIPT
                      ========================================================= -->
 
-                <script>
+                <script nonce="{{ Vite::cspNonce() }}">
                     (() => {
 
                         const shell =
@@ -519,11 +519,12 @@
                          * -----------------------------------------------------
                          */
 
-                        const executeScripts = async (main) => {
+                        const pageNonce = document.currentScript.nonce;
+                        const executeScripts = async (scripts) => {
 
                             for (
                                 const script
-                                of main.querySelectorAll('script')
+                                of scripts
                             ) {
 
                                 const replacement =
@@ -539,6 +540,8 @@
                                     );
 
                                 });
+
+                                replacement.nonce = pageNonce;
 
                                 if (script.src) {
 
@@ -646,6 +649,11 @@
                              * indicator can physically slide.
                              */
 
+                            // Only run template scripts authorized by this same-origin response.
+                            const responseNonce = response.headers.get('Content-Security-Policy')?.match(/'nonce-([^']+)'/)?.[1];
+                            const scripts = new URL(response.url).origin === location.origin && responseNonce
+                                ? [...nextMain.querySelectorAll('script')].filter(script => script.nonce === responseNonce)
+                                : [];
                             currentMain.replaceWith(
                                 nextMain
                             );
@@ -705,9 +713,7 @@
                              * in the new page.
                              */
 
-                            await executeScripts(
-                                nextMain
-                            );
+                            await executeScripts(scripts);
 
                             // Page scripts can depend on Alpine having revealed newly inserted
                             // content. Give those widgets one more frame after AJAX navigation.
@@ -913,7 +919,7 @@
                     @endunless
 
                     <!-- Student/Recipient Scripts -->
-                    <script>
+                    <script nonce="{{ Vite::cspNonce() }}">
 
                         window.addEventListener(
                             'pageshow',
@@ -985,7 +991,7 @@
 
         </div>
 
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (() => {
                 let timer;
                 let searchRequest = 0;

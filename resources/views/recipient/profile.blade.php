@@ -278,7 +278,7 @@
                                     @endif
                                 </div>
                             </form>
-                            <script>
+                            <script nonce="{{ Vite::cspNonce() }}">
                                 (() => {
                                     const departmentInput = document.querySelector('[data-profile-department]');
                                     const positionInput = document.querySelector('[data-profile-position]');
@@ -392,7 +392,7 @@
     </div>
 </x-app-layout>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     const toggleRecipientPassword = document.getElementById('toggle-recipient-password');
     const recipientPasswordForm = document.getElementById('recipient-password-form');
     const cancelRecipientPassword = document.getElementById('cancel-recipient-password');

@@ -296,7 +296,7 @@
             }
         </style>
 
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (() => {
                 const drawer = document.getElementById('my-ticket-drawer');
                 if (!drawer) {

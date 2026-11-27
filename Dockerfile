@@ -74,6 +74,10 @@ RUN sed -ri \
 COPY docker/private-storage.conf /etc/apache2/conf-available/private-storage.conf
 RUN a2enconf private-storage
 
+RUN printf '%s\n' 'ServerTokens Prod' 'ServerSignature Off' > /etc/apache2/conf-available/zz-server-identity.conf \
+    && a2enconf zz-server-identity \
+    && printf '%s\n' 'expose_php = Off' > "$PHP_INI_DIR/conf.d/zz-server-identity.ini"
+
 EXPOSE 80
 
 CMD ["bash", "docker/start.sh"]

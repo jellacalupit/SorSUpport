@@ -50,7 +50,7 @@
     </section>
 </x-app-layout>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     document.addEventListener('DOMContentLoaded', function () {
         const selectAll = document.getElementById('select-all-student-notifications');
         const checkboxes = document.querySelectorAll('.notification-checkbox');

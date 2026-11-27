@@ -49,6 +49,25 @@ class SecurityControlsTest extends TestCase
         $this->post('/forgot-password', ['username' => 'absent'])->assertStatus(429);
     }
 
+    public function test_login_authorizes_its_scripts_with_a_new_nonce_on_each_response(): void
+    {
+        $nonces = [];
+        for ($i = 0; $i < 2; $i++) {
+            $response = $this->get('/login')->assertOk();
+            $policy = $response->headers->get('Content-Security-Policy');
+            $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([^']+)';/", $policy);
+            preg_match("/'nonce-([^']+)'/", $policy, $match);
+            $nonces[] = $match[1];
+            $this->assertStringContainsString("script-src-attr 'none'", $policy);
+            preg_match_all('/<script\b[^>]*>/i', $response->getContent(), $scripts);
+            $this->assertNotEmpty($scripts[0]);
+            foreach ($scripts[0] as $tag) {
+                $this->assertStringContainsString('nonce="'.$match[1].'"', $tag);
+            }
+        }
+        $this->assertNotSame($nonces[0], $nonces[1]);
+    }
+
     public function test_consumed_and_disabled_verification_links_cannot_create_sessions(): void
     {
         foreach ([['email_verified_at' => now()], ['email_verified_at' => null, 'deactivated_at' => now()]] as $state) {

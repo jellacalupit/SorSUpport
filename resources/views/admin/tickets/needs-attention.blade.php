@@ -185,7 +185,7 @@
         @endforeach
         </div>
 
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (() => {
                 if (document.documentElement.dataset.followUpDrawerReady) return;
                 document.documentElement.dataset.followUpDrawerReady = 'true';

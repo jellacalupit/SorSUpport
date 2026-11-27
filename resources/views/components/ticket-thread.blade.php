@@ -238,7 +238,7 @@
                         </div>
                     </div>
                 </div>
-                <script>
+                <script nonce="{{ Vite::cspNonce() }}">
                     {
                     const initialMessageList = document.getElementById('ticket-message-list-{{ $ticket->id }}');
                     const replyForm = document.getElementById('ticket-reply-form');

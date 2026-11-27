@@ -64,8 +64,8 @@
 
                     <a
                         data-admin-nav
-                        href="{{ $locked ? '#' : route($item['route']) }}"
-                        @if ($locked) aria-disabled="true" tabindex="-1" onclick="return false" @endif
+                        @unless ($locked) href="{{ route($item['route']) }}" @endunless
+                        @if ($locked) aria-disabled="true" tabindex="-1" @endif
                         :class="sidebarOpen ? 'px-2' : 'justify-center px-0'"
                         :aria-label="sidebarOpen ? null : @js($item['label'])"
                         @if(!$locked)

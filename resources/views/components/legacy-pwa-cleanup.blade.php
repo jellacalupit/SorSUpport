@@ -1,4 +1,4 @@
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations()
             .then((registrations) => {
