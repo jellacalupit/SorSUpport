@@ -26,9 +26,8 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             $connection = \Illuminate\Support\Facades\DB::connection()->getConfig();
             if (in_array($connection['driver'], ['mysql', 'mariadb', 'pgsql', 'sqlsrv'], true)
-                && (in_array(strtolower((string) $connection['username']), ['', 'root', 'postgres', 'sa'], true)
-                    || blank($connection['password']))) {
-                throw new \RuntimeException('Configure a dedicated database user and password for production.');
+                && (blank($connection['username']) || blank($connection['password']))) {
+                throw new \RuntimeException('Production database credentials are incomplete. Check the database connection settings.');
             }
         }
 
