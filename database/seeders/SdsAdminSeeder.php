@@ -13,15 +13,24 @@ class SdsAdminSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate(
+        if (User::where('role', User::ROLE_SDS_ADMIN)->exists()) {
+            return;
+        }
+
+        $email = config('auth.bootstrap_admin_email');
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('Set SDS_ADMIN_EMAIL to the administrator mailbox before seeding.');
+        }
+
+        User::firstOrCreate(
             [
                 'username' => '12345',
                 'role' => User::ROLE_SDS_ADMIN,
             ],
             [
                 'name' => '',
-                'email' => 'sorsu.support@gmail.com',
-                'password' => Hash::make('Admin@123'),
+                'email' => $email,
+                'password' => Hash::make(\Illuminate\Support\Str::random(64)),
                 'must_change_password' => true,
                 'is_active' => true,
                 'email_verified_at' => now(),

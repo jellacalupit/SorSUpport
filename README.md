@@ -93,7 +93,9 @@ php artisan serve            # http://localhost:8000
 
 **MySQL must be running before you start the app.** Logins are stored in the database, so login fails while MySQL is off.
 
-The seeder creates one SDS admin account with the Staff ID `12345` (see [database/seeders/SdsAdminSeeder.php](database/seeders/SdsAdminSeeder.php)). You will be asked to set a new password the first time you sign in. Colleges, offices, categories and other accounts are then set up from the admin pages.
+For a production deployment, set `APP_ENV=production`, set `APP_URL` to the public HTTPS origin, and set `TRUSTED_PROXIES` to the ingress proxy IPs or CIDRs if TLS terminates upstream. Use a dedicated database login. Remove any existing `public/storage` symlink or junction during an in-place upgrade, keeping its target and all uploads. Serve only the `public` directory.
+
+Set `SDS_ADMIN_EMAIL` to the controlled administrator mailbox before seeding. The seeder creates one SDS admin account with the Staff ID `12345` (see [database/seeders/SdsAdminSeeder.php](database/seeders/SdsAdminSeeder.php)). Use the Forgot password link on the login page to set the seeded administrator password. Colleges, offices, categories and other accounts are then set up from the admin pages.
 
 Sample data for demonstrations:
 

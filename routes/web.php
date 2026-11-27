@@ -20,6 +20,14 @@ use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 
 
 
+Route::get('/storage/avatars/{filename}', function (string $filename) {
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    $path = 'avatars/'.$filename;
+    abort_unless($disk->exists($path), 404);
+
+    return $disk->response($path);
+})->where('filename', '[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)');
+
 Route::get('/', function () {
     return redirect()->route('login');
 });
@@ -32,121 +40,6 @@ Route::get('/dashboard', function () {
         default => redirect()->route('login'),
     };
 })->middleware(['auth'])->name('dashboard');
-
-Route::middleware(app()->environment(['local', 'testing']) ? [] : ['auth', 'force.password'])->group(function () {
-});
-
-if (app()->environment(['local', 'testing'])) {
-    Route::get('/prototype/student', function () {
-        $user = \App\Models\User::query()
-            ->where('role', \App\Models\User::ROLE_STUDENT)
-            ->first();
-
-        if (! $user) {
-            $user = \App\Models\User::create([
-                'name' => 'Prototype Student',
-                'username' => 'prototype.student',
-                'email' => 'prototype.student@sorsu.edu.ph',
-                'password' => 'password',
-                'must_change_password' => false,
-                'role' => \App\Models\User::ROLE_STUDENT,
-                'is_active' => true,
-            ]);
-
-            $user->student()->create([
-                'student_id' => '23581616',
-                'college' => 'Student Development Services',
-                'program' => 'Prototype Account',
-                'year_level' => '4',
-                'block' => 'A',
-            ]);
-        }
-
-        $user->name = 'Jella Mae Guelas Calupit';
-        $user->email = 'jella.calupit@sorsu.edu.ph';
-        $user->password = \Illuminate\Support\Facades\Hash::make('password');
-        $user->email_verified_at = now();
-        $user->save();
-        $user->student()->updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'student_id' => '23175866',
-                'college' => 'CICT',
-                'program' => 'BSIT',
-                'year_level' => '4',
-                'block' => '5',
-            ]
-        );
-
-        \Illuminate\Support\Facades\Auth::login($user);
-
-        return redirect()->route('student.dashboard');
-    })->name('prototype.student.dashboard');
-
-    Route::get('/prototype/admin', function () {
-        $user = \App\Models\User::query()
-            ->where('role', \App\Models\User::ROLE_SDS_ADMIN)
-            ->first();
-
-        if (! $user) {
-            $user = \App\Models\User::create([
-                'name' => 'Prototype SDS Administrator',
-                'username' => 'prototype.admin',
-                'email' => 'prototype.admin@sorsu.edu.ph',
-                'password' => 'password',
-                'must_change_password' => false,
-                'role' => \App\Models\User::ROLE_SDS_ADMIN,
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]);
-        }
-
-        \Illuminate\Support\Facades\Auth::login($user);
-
-        return redirect()->route('admin.dashboard');
-    })->name('prototype.admin.dashboard');
-
-    Route::get('/prototype/recipient', function () {
-        $user = \App\Models\User::query()
-            ->where('role', \App\Models\User::ROLE_RECIPIENT)
-            ->first();
-
-        if (! $user) {
-            $user = \App\Models\User::create([
-                'name' => 'Agatha Nicole Varias Carungcong',
-                'username' => 'prototype.recipient',
-                'email' => 'agathanicolecarungcong@sorsu.edu.ph',
-                'password' => 'password',
-                'must_change_password' => false,
-                'role' => \App\Models\User::ROLE_RECIPIENT,
-                'is_active' => true,
-            ]);
-
-            $user->recipient()->create([
-                'staff_id' => '2465',
-                'unit' => 'CICT',
-                'designation' => 'Program Chair',
-            ]);
-        }
-
-        $user->update([
-            'name' => 'Agatha Nicole Varias Carungcong',
-            'email' => 'agathanicolecarungcong@sorsu.edu.ph',
-        ]);
-        $user->recipient()->updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'staff_id' => '2465',
-                'unit' => 'CICT',
-                'designation' => 'Program Chair',
-            ]
-        );
-
-        \Illuminate\Support\Facades\Auth::login($user);
-
-        return redirect()->route('recipient.dashboard');
-    })->name('prototype.recipient.dashboard');
-}
 
 Route::middleware(['auth', 'active.user', 'force.password', 'role:sds_admin'])
     ->prefix('admin')
@@ -179,6 +72,7 @@ Route::middleware(['auth', 'active.user', 'force.password', 'role:sds_admin'])
             ->name('accounts.upload');
 
         Route::post('/accounts/upload', [AccountManagementController::class, 'upload'])
+            ->middleware('throttle:5,1,account-upload')
             ->name('accounts.upload.store');
 
         Route::get('/accounts/upload/errors', [AccountManagementController::class, 'downloadUploadErrors'])
@@ -516,6 +410,7 @@ Route::middleware(['auth', 'active.user', 'force.password'])->group(function () 
         ->name('password.force');
 
     Route::post('/force-password', [ForcePasswordController::class, 'update'])
+        ->middleware('throttle:10,1,password-setup')
         ->name('password.force.update');
 
     /*

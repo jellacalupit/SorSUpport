@@ -7,12 +7,9 @@ cd /var/www/html || exit 1
 a2dismod mpm_event mpm_worker 2>/dev/null || true
 a2enmod mpm_prefork rewrite
 
-# Private ticket attachments live inside the uploads volume (the only persistent storage), in a
-# folder the web server refuses to serve, linked to where Laravel's private disk expects them.
-mkdir -p storage/app/public/.private
-rm -rf storage/app/private
-ln -sfn /var/www/html/storage/app/public/.private storage/app/private
-php artisan storage:link
+# Keep private attachments on the persistent volume, outside the HTTP document root.
+export PRIVATE_STORAGE_ROOT=/var/www/html/storage/app/public/.private
+mkdir -p "$PRIVATE_STORAGE_ROOT" || exit 1
 
 php artisan migrate --force || exit 1
 

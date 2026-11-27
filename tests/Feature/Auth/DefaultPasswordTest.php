@@ -75,6 +75,19 @@ class DefaultPasswordTest extends TestCase
             ->assertRedirect(route('password.force'));
     }
 
+    public function test_a_session_started_before_in_person_activation_requires_a_fresh_login(): void
+    {
+        $student = $this->activatedStudent(['is_active' => false, 'email_verified_at' => null]);
+        $credentials = ['username' => $student->username, 'password' => $student->username, 'remember' => true];
+        $this->post(route('login'), $credentials)->assertRedirect(route('verification.notice'))
+            ->assertCookieMissing(auth()->guard('web')->getRecallerName());
+
+        $student->forceFill(['is_active' => true, 'email_verified_at' => now()])->save();
+        $this->get(route('password.force'))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->post(route('login'), $credentials)->assertRedirect(route('password.force'));
+    }
+
     public function test_an_active_account_left_unverified_still_goes_to_create_password(): void
     {
         $student = $this->activatedStudent(['email_verified_at' => null]);

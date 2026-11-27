@@ -104,6 +104,7 @@ class AccountsImport implements ToCollection, WithHeadingRow
 
                     if (! $user) {
                         $user = User::create([
+                            'deactivated_at' => $this->accountType === User::ROLE_RECIPIENT && ! $row['is_active'] ? now() : null,
                             'name' => $row['name'],
                             'first_name' => $row['first_name'],
                             'middle_name' => $row['middle_name'] ?? null,
@@ -118,6 +119,7 @@ class AccountsImport implements ToCollection, WithHeadingRow
                         ]);
                     } else {
                         $user->update([
+                            'deactivated_at' => $this->accountType === User::ROLE_RECIPIENT && ! $row['is_active'] ? now() : null,
                             'name' => $row['name'],
                             'first_name' => $row['first_name'],
                             'middle_name' => $row['middle_name'] ?? null,
@@ -177,9 +179,9 @@ class AccountsImport implements ToCollection, WithHeadingRow
 
         $this->deactivated = User::query()
             ->where('role', User::ROLE_STUDENT)
-            ->where('is_active', true)
+            ->whereNull('deactivated_at')
             ->whereHas('student', fn ($query) => $query->whereNotIn('student_id', array_keys($this->seenIdentifiers)))
-            ->update(['is_active' => false]);
+            ->update(['is_active' => false, 'deactivated_at' => now()]);
     }
 
     protected function normalizeRow(array $row): array

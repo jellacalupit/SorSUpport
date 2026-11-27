@@ -52,15 +52,7 @@
                         </p>
 
                         <p class="mt-1 text-sm text-gray-800">
-                            The initial password for every new account is:
-                        </p>
-
-                        <p class="mt-2 font-bold text-red-600">
-                            Welcome@123
-                        </p>
-
-                        <p class="mt-2 text-sm text-gray-700">
-                            Users will be required to change this password after their first successful login.
+                            New users sign in with their student or staff ID as both username and initial password. After email verification or in-person activation by SDS, they must choose a personal password.
                         </p>
 
                     </div>

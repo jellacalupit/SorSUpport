@@ -436,7 +436,7 @@ class TicketEmailContentTest extends TestCase
 
         $this->get(route('password.request'))->assertOk();
 
-        $this->post(route('password.email'), ['username' => 'no-such-id'])->assertSessionHasErrors('username');
+        $this->post(route('password.email'), ['username' => 'no-such-id'])->assertRedirect(route('password.sent'));
 
         $this->post(route('password.email'), ['username' => $this->student->username])
             ->assertRedirect(route('password.sent'));
@@ -529,13 +529,13 @@ class TicketEmailContentTest extends TestCase
             ->assertDontSee('autocomplete="current-password"', false);
     }
 
-    public function test_forgot_password_explains_when_the_email_cannot_be_sent(): void
+    public function test_forgot_password_keeps_mail_delivery_errors_private(): void
     {
         \Illuminate\Support\Facades\Password::shouldReceive('sendResetLink')->once()->andThrow(new \RuntimeException('Connection could not be established'));
 
         $this->post(route('password.email'), ['username' => $this->student->username])
-            ->assertRedirect()
-            ->assertSessionHasErrors(['username' => 'We could not send the reset email right now. Please try again later or visit the SDS Office.']);
+            ->assertRedirect(route('password.sent'))
+            ->assertSessionHasNoErrors();
     }
 
     // ------------------------------------------------------------------ declaration

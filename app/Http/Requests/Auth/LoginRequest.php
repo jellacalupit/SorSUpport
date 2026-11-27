@@ -29,7 +29,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -58,23 +58,28 @@ class LoginRequest extends FormRequest
 
         $loginValue = (string) $this->input('username');
 
-        $user = User::where('username', $loginValue)->first();
-
-        if ($user && ! $user->is_active && $user->hasVerifiedEmail()) {
-            throw ValidationException::withMessages([
-                'username' => 'This account is inactive. Please contact Student Development Services.',
-            ]);
-        }
-
-        $initialLogin = $user?->must_change_password && ! $user->hasVerifiedEmail();
         $credentials = [
             'username' => $loginValue,
             'password' => (string) $this->input('password'),
         ];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        $inactive = false;
+        $allowed = function (User $user) use (&$inactive): bool {
+            $inactive = $user->deactivated_at || (! $user->is_active && $user->hasVerifiedEmail());
+
+            return ! $inactive && ! ($user->isSdsAdmin() && $user->must_change_password);
+        };
+
+        $remember = $this->boolean('remember') && strcasecmp($credentials['password'], $loginValue) !== 0;
+        if (! Auth::guard('web')->attemptWhen($credentials, $allowed, $remember)) {
 
             RateLimiter::hit($this->throttleKey());
+
+            if ($inactive) {
+                throw ValidationException::withMessages([
+                    'username' => 'This account is inactive. Please contact Student Development Services.',
+                ]);
+            }
 
             throw ValidationException::withMessages([
                 'password' => 'Incorrect ID or password. Try again.',

@@ -20,7 +20,8 @@ class EnsureUserIsActive
             return $next($request);
         }
 
-        if ($user->is_active) {
+        // Only the browser that followed the verification link can upgrade its pending session.
+        if ($user->is_active && ! $request->session()->get('awaiting_activation')) {
             return $next($request);
         }
 
@@ -42,7 +43,8 @@ class EnsureUserIsActive
 
         return redirect()->route('login')
             ->withErrors([
-                'username' => 'This account is inactive. Please contact Student Development Services.',
+                'username' => $user->is_active ? 'Your account is active. Sign in again to continue.'
+                    : 'This account is inactive. Please contact Student Development Services.',
             ]);
     }
 }

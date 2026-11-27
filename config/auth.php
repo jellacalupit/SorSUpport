@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'bootstrap_admin_email' => env('SDS_ADMIN_EMAIL'),
 
     /*
     |--------------------------------------------------------------------------

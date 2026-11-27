@@ -44,7 +44,7 @@ class PasswordResetTest extends TestCase
         $this->get(route('password.sent'))
             ->assertOk()
             ->assertSee('Email Sent')
-            ->assertSee(substr($user->email, 0, 2).'*****@'.substr($user->email, strpos($user->email, '@') + 1));
+            ->assertSee('If this ID has a registered email address');
 
         Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user) {
             $email = $notification->toMail($user)->render();
@@ -99,13 +99,13 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
-    public function test_reset_password_link_rejects_unknown_id(): void
+    public function test_unknown_id_receives_the_same_confirmation(): void
     {
         $response = $this->from('/forgot-password')->post('/forgot-password', [
             'username' => '99999999',
         ]);
 
-        $response->assertRedirect('/forgot-password')
-            ->assertSessionHasErrors(['username' => 'Incorrect ID. Try again.']);
+        $response->assertRedirect(route('password.sent'))
+            ->assertSessionHasNoErrors();
     }
 }

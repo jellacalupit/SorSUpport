@@ -47,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         'must_change_password',
         'role',
         'is_active',
+        'deactivated_at',
         'student_notification_read_ids',
         'recipient_notification_read_ids',
         'student_notification_deleted_ids',

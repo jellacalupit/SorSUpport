@@ -513,7 +513,7 @@
                                 : '';
 
                             const avatarMarkup = avatarUrl
-                                ? `<img src="${avatarUrl}" alt="" class="h-full w-full object-cover">`
+                                ? `<img src="${escapeHtml(avatarUrl)}" alt="" class="h-full w-full object-cover">`
                                 : `<span class="text-[9px] font-bold">${escapeHtml(avatarInitials)}</span>`;
 
                             row.innerHTML = `<div data-message-item class="flex w-full min-w-0 flex-col ml-auto max-w-[85%] items-end sm:max-w-2/3">

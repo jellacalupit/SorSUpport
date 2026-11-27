@@ -34,25 +34,12 @@ class AuthenticationTest extends TestCase
         $this->get(route('verification.notice'))->assertOk()->assertSee('Verify Your Email')->assertDontSee('Proceed');
     }
 
-    public function test_each_prototype_account_opens_its_role_view_without_authentication(): void
+    public function test_prototype_accounts_are_unavailable(): void
     {
-        $this->get(route('prototype.student.dashboard'))
-            ->assertRedirect(route('student.dashboard', absolute: false));
-        $this->get(route('student.dashboard'))
-            ->assertOk()
-            ->assertSee('Welcome back');
-
-        $this->get(route('prototype.admin.dashboard'))
-            ->assertRedirect(route('admin.dashboard', absolute: false));
-        $this->get(route('admin.dashboard'))
-            ->assertOk()
-            ->assertSee('Dashboard');
-
-        $this->get(route('prototype.recipient.dashboard'))
-            ->assertRedirect(route('recipient.dashboard', absolute: false));
-        $this->get(route('recipient.dashboard'))
-            ->assertOk()
-            ->assertSee('Recent Tickets');
+        foreach (['student', 'admin', 'recipient'] as $role) {
+            $this->get('/prototype/'.$role)->assertNotFound();
+            $this->assertGuest();
+        }
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -192,7 +179,9 @@ class AuthenticationTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/logout');
+        $this->actingAs($user)->get('/logout')->assertOk();
+        $this->assertAuthenticatedAs($user);
+        $response = $this->post('/logout');
 
         $this->assertGuest();
         $response->assertRedirect(route('login'));

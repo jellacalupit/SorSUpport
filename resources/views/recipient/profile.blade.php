@@ -132,7 +132,7 @@
                                         ['College / Office', $profileDepartment],
                                         ['Position', $profileDesignation],
                                         ['Account Type', $profileRole],
-                                        ['Status', '<span class="text-[11px] font-semibold ' . $profileStatusClass . '">' . $profileStatus . '</span>'],
+                                        ['Status', $profileStatus],
                                     ]
                                     : ($showMinimalAdminProfile
                                         ? [
@@ -142,7 +142,7 @@
                                             ['College / Office', '—'],
                                             ['Position', '—'],
                                             ['Account Type', $profileRole],
-                                            ['Status', '<span class="text-[11px] font-semibold ' . $profileStatusClass . '">' . $profileStatus . '</span>'],
+                                            ['Status', $profileStatus],
                                         ]
                                         : [
                                             ['Full Name', $profileFullName],
@@ -153,7 +153,7 @@
                                                 ['Position', $profileDesignation],
                                             ]),
                                             ['Account Type', $profileRole],
-                                            ['Status', '<span class="text-[11px] font-semibold ' . $profileStatusClass . '">' . $profileStatus . '</span>'],
+                                            ['Status', $profileStatus],
                                         ]
                                     );
                             @endphp
@@ -162,7 +162,7 @@
                                     <dt class="{{ $isRecipient ? 'text-sm' : 'text-xs' }} text-muted-foreground">{{ $label }}</dt>
                                     <dd class="flex min-w-0 items-center justify-end gap-1.5 wrap-break-word text-right {{ $isRecipient ? 'text-sm' : 'text-xs' }} font-medium">
                                         @if ($label === 'Status')
-                                            {!! $value !!}
+                                            <span class="text-[11px] font-semibold {{ $profileStatusClass }}">{{ $value }}</span>
                                         @else
                                             <span>{{ $value }}</span>
                                             @if ($label === 'Email' && filled($value) && $value !== '—')

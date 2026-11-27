@@ -37,7 +37,7 @@ class PasswordController extends Controller
     {
         $validated = $request->validateWithBag('updatePassword', [
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
+            'password' => ['required', 'string', 'max:72', \Illuminate\Validation\Rule::notIn([$request->user()->username]), Password::defaults(), 'confirmed'],
         ], [
             'current_password.current_password' => 'Incorrect password. Try again.',
         ]);

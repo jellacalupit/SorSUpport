@@ -37,45 +37,21 @@ class PasswordResetLinkController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'username' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:255'],
         ], [
             'username.required' => 'Student or Staff ID is required.',
         ]);
 
         $user = User::where('username', (string) $request->input('username'))->first();
 
-        if (! $user || ! $user->email) {
-            return back()
-                ->withInput($request->only('username'))
-                ->withErrors(['username' => 'Incorrect ID. Try again.']);
+        if ($user?->email) {
+            try {
+                Password::sendResetLink(['email' => $user->email]);
+            } catch (\Throwable $exception) {
+                Log::error('Password reset mail delivery failed.', ['user_id' => $user->id]);
+            }
         }
 
-        try {
-            $status = Password::sendResetLink(
-                ['email' => $user->email]
-            );
-        } catch (\Throwable $e) {
-            // The mail server is unreachable or refused the message: say so instead of failing.
-            Log::error('Password reset email could not be sent', ['user_id' => $user->id, 'exception' => $e->getMessage()]);
-
-            return back()
-                ->withInput($request->only('username'))
-                ->withErrors(['username' => 'We could not send the reset email right now. Please try again later or visit the SDS Office.']);
-        }
-
-        return $status == Password::RESET_LINK_SENT
-                    ? redirect()->route('password.sent')->with('reset_email', $this->maskEmail($user->email))
-                    : back()->withInput($request->only('username'))
-                        ->withErrors(['username' => __($status)]);
-    }
-
-    /**
-     * Mask the email address for display on the confirmation page.
-     */
-    private function maskEmail(string $email): string
-    {
-        [$localPart, $domain] = explode('@', $email, 2);
-
-        return substr($localPart, 0, 2).'*****@'.$domain;
+        return redirect()->route('password.sent');
     }
 }

@@ -25,11 +25,14 @@ class ForcePasswordController extends Controller
      */
     public function update(Request $request)
     {
+        abort_unless($request->user()->must_change_password, 403);
+
         $request->validate([
             'password' => [
                 'required',
                 'confirmed',
-                'min:8',
+                'string',
+                \Illuminate\Validation\Rules\Password::defaults(),
                 Rule::notIn([(string) Auth::user()->username]),
             ],
         ], [

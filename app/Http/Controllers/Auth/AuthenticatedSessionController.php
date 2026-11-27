@@ -32,6 +32,7 @@ class AuthenticatedSessionController extends Controller
 
         /** @var User|null $user */
         $user = Auth::user();
+        $request->session()->put('awaiting_activation', ! $user->is_active);
 
         AuditLog::activity('user_logged_in', details: sprintf('User %s logged in.', $user->name));
 

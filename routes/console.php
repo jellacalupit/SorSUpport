@@ -60,7 +60,7 @@ Artisan::command('mail:check', function () {
 
         return 0;
     } catch (\Throwable $e) {
-        $this->error('MAIL CHECK FAILED: ' . $e->getMessage());
+        $this->error('MAIL CHECK FAILED. Check the mail transport configuration.');
 
         return 1;
     }

@@ -17,6 +17,10 @@ class AnalyticsSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Sample accounts require a local or testing environment.');
+        }
+
         $admin = User::query()->firstWhere('role', User::ROLE_SDS_ADMIN);
 
         Ticket::query()

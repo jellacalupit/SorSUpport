@@ -24,9 +24,7 @@
         <div class="mt-4 text-center">
             <h1 class="text-2xl font-bold text-foreground">Email Sent</h1>
             <p class="mt-3 text-sm text-muted-foreground">
-                A password reset link has been sent to
-                <br>
-                <span class="font-bold text-primary">{{ session('reset_email', 'your registered email') }}</span>
+                If this ID has a registered email address, check that inbox for your password link.
             </p>
             <p class="mt-3 text-sm text-muted-foreground">Open the link in your inbox to create a new password.</p>
         </div>

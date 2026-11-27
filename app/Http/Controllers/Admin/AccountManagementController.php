@@ -347,6 +347,7 @@ class AccountManagementController extends Controller
 
         $user->update([
             'is_active' => false,
+            'deactivated_at' => now(),
         ]);
 
         $category = $user->role === AppUser::ROLE_RECIPIENT ? 'recipients' : 'students';
@@ -381,6 +382,7 @@ class AccountManagementController extends Controller
         // Activating an account also verifies it, so the user goes straight to creating a password.
         $user->forceFill([
             'is_active' => true,
+            'deactivated_at' => null,
             'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
 

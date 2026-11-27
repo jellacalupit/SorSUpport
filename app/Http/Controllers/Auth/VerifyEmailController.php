@@ -21,18 +21,18 @@ class VerifyEmailController extends Controller
         $hash = (string) $request->route('hash');
 
         abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+        $activated = User::whereKey($user->id)->where('email', $user->email)->whereNull('email_verified_at')->whereNull('deactivated_at')
+            ->update(['email_verified_at' => now(), 'is_active' => true]);
+
+        if (! $activated) {
+            return redirect()->route('login');
+        }
+
+        $user->refresh();
+        event(new Verified($user));
         Auth::login($user);
         $request->session()->regenerate();
-
-        if ($user->hasVerifiedEmail()) {
-            return $this->redirectAfterVerification($user);
-        }
-
-        if ($user->markEmailAsVerified()) {
-            event(new Verified($user));
-        }
-
-        $user->forceFill(['is_active' => true])->save();
+        $request->session()->forget('awaiting_activation');
 
         AuditLog::activity('account_activated', $user->id, sprintf('Activated account for %s.', $user->name));
 

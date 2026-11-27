@@ -14,6 +14,10 @@ class DemoAccountSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Sample accounts require a local or testing environment.');
+        }
+
         // The Bulan campus colleges and offices as first configured; the SDS admin maintains them in System Settings.
         $colleges = [
             'CICT' => [
