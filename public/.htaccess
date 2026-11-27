@@ -1,3 +1,7 @@
+# Railway terminates TLS before sending the request to Apache. Pass the edge
+# scheme to PHP so asset URLs, form actions and signed links use HTTPS.
+SetEnvIfExpr "-n osenv('RAILWAY_ENVIRONMENT_ID') && req('X-Forwarded-Proto') == 'https'" HTTPS=on
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
