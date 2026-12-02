@@ -34,6 +34,9 @@
                         <input
                             type="email"
                             name="email"
+                            pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+"
+                            title="Use letters, numbers, ., _, -, and + with a single @ and no spaces."
+                            data-email-character-filter
                             class="w-full border border-gray-300 rounded-lg p-3 text-gray-900 bg-white"
                             required>
 

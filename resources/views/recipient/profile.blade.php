@@ -218,7 +218,7 @@
                                 <div class="grid items-start gap-1.5 md:grid-cols-2">
                                     <div class="grid gap-0.5">
                                         <label for="profile-email" class="text-[11px] font-medium text-muted-foreground">Email <span class="text-destructive">*</span></label>
-                                        <input id="profile-email" name="email" type="email" value="{{ old('email', $user->email ?? '') }}" data-required="true" aria-describedby="profile-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                                        <input id="profile-email" name="email" type="email" pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+" title="Use letters, numbers, ., _, -, and + with a single @ and no spaces." value="{{ old('email', $user->email ?? '') }}" data-email-character-filter data-required="true" aria-describedby="profile-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                                         <div data-error-slot class="{{ $errors->has('email') ? 'min-h-4' : 'hidden' }}">
                                             <p id="profile-email-empty-error" class="hidden text-[11px] font-medium text-destructive">This field is required.</p>
                                             @error('email') <p data-server-error class="text-[11px] text-destructive">{{ $message }}</p> @enderror

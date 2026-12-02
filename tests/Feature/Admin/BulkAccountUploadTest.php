@@ -161,7 +161,7 @@ class BulkAccountUploadTest extends TestCase
         $student = [
             'first_name' => 'Anne-Marie',
             'last_name' => 'Student',
-            'email' => 'anne.marie@student.test',
+            'email' => 'Anne-Marie_01+test@student.test',
             'role' => User::ROLE_STUDENT,
             'student_id' => '2024A001',
             'college' => 'CICT',
@@ -169,6 +169,14 @@ class BulkAccountUploadTest extends TestCase
             'year_level' => 1,
         ];
 
+        foreach (['anne%marie@student.test', 'anne marie@student.test', 'anne@marie@student.test'] as $email) {
+            $student['email'] = $email;
+            $this->actingAs($admin)
+                ->post(route('admin.accounts.store'), $student)
+                ->assertSessionHasErrors('email');
+        }
+
+        $student['email'] = 'Anne-Marie_01+test@student.test';
         $this->actingAs($admin)
             ->post(route('admin.accounts.store'), $student)
             ->assertSessionHasErrors('student_id');

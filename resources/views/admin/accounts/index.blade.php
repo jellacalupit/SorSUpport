@@ -487,7 +487,7 @@
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-student-email" class="text-[11px] font-medium text-muted-foreground">Email <span class="text-destructive">*</span></label>
-                            <input id="new-student-email" name="email" type="email" aria-describedby="new-student-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-student-email" name="email" type="email" pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+" title="Use letters, numbers, ., _, -, and + with a single @ and no spaces." data-email-character-filter aria-describedby="new-student-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-student-email-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>
@@ -611,7 +611,7 @@
                     <div class="grid gap-3 md:grid-cols-2">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="edit-student-email" class="text-[11px] font-medium text-muted-foreground">Email <span class="text-destructive">*</span></label>
-                            <input id="edit-student-email" x-model="editStudentEmail" name="email" type="email" aria-describedby="edit-student-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="edit-student-email" x-model="editStudentEmail" name="email" type="email" pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+" title="Use letters, numbers, ., _, -, and + with a single @ and no spaces." data-email-character-filter aria-describedby="edit-student-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="edit-student-email-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
@@ -741,7 +741,7 @@
                     <div class="grid gap-3 md:grid-cols-2">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="edit-recipient-email" class="text-[11px] font-medium text-muted-foreground">Email <span class="text-destructive">*</span></label>
-                            <input id="edit-recipient-email" x-model="editRecipientEmail" name="email" type="email" aria-describedby="edit-recipient-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="edit-recipient-email" x-model="editRecipientEmail" name="email" type="email" pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+" title="Use letters, numbers, ., _, -, and + with a single @ and no spaces." data-email-character-filter aria-describedby="edit-recipient-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="edit-recipient-email-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
@@ -831,7 +831,7 @@
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-recipient-email" class="text-[11px] font-medium text-muted-foreground">Email <span class="text-destructive">*</span></label>
-                            <input id="new-recipient-email" x-model="recipientEmail" name="email" type="email" aria-describedby="new-recipient-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-recipient-email" x-model="recipientEmail" name="email" type="email" pattern="[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+" title="Use letters, numbers, ., _, -, and + with a single @ and no spaces." data-email-character-filter aria-describedby="new-recipient-email-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-recipient-email-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>

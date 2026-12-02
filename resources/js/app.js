@@ -6,6 +6,20 @@ window.Alpine = Alpine;
 Alpine.plugin(collapse);
 Alpine.start();
 
+document.addEventListener('input', (event) => {
+	const input = event.target;
+
+	if (!(input instanceof HTMLInputElement) || !input.matches('[data-email-character-filter]')) {
+		return;
+	}
+
+	const filtered = input.value.replace(/[^A-Za-z0-9._+@-]/g, '');
+	const atIndex = filtered.indexOf('@');
+	input.value = atIndex < 0
+		? filtered
+		: `${filtered.slice(0, atIndex + 1)}${filtered.slice(atIndex + 1).replace(/@/g, '')}`;
+}, true);
+
 import { initializeProfileCards } from './profile-cards';
 
 initializeProfileCards();

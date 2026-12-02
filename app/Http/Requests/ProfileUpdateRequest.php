@@ -24,7 +24,7 @@ class ProfileUpdateRequest extends FormRequest
                 'last_name' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-zÑñÁÉÍÓÚáéíóúüÇç\- ]+$/'],
                 'extension' => ['nullable', 'string', 'max:20'],
                 'email' => [
-                    'required', 'string', 'lowercase', 'email', 'max:255',
+                    'required', 'string', 'email', 'regex:/\A[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\z/', 'max:255',
                     Rule::unique(User::class)->ignore($this->user()->id),
                 ],
                 'username' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique(User::class)->ignore($this->user()->id)],
@@ -52,8 +52,8 @@ class ProfileUpdateRequest extends FormRequest
             'email' => [
                 'required',
                 'string',
-                'lowercase',
                 'email',
+                'regex:/\A[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\z/',
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],

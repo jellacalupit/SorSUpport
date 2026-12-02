@@ -147,7 +147,7 @@ class AccountManagementController extends Controller
             'first_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
             'last_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
             'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
-            'email' => 'required|email|unique:users,email',
+            'email' => ['required', 'email', 'regex:/\A[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\z/', 'unique:users,email'],
             'role' => 'required|in:student,recipient',
         ]);
 
@@ -233,7 +233,7 @@ class AccountManagementController extends Controller
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'email' => ['required', 'email', 'regex:/\A[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\z/', 'unique:users,email,' . $user->id],
         ]);
 
         $fullName = $this->buildFullName($request, $user->name);

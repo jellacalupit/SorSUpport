@@ -170,6 +170,8 @@ class AccountsPageTest extends TestCase
             ->assertSee('pattern="[\p{L}\-]+"', false)
             ->assertSee('data-account-character-filter="digits"', false)
             ->assertSee('data-account-character-filter="staff-id"', false)
+            ->assertSee('data-email-character-filter', false)
+            ->assertSee('pattern="[A-Za-z0-9._+\\-]+@[A-Za-z0-9.\\-]+"', false)
             ->assertSee('name: (value) => value.replace(/[^\p{L}-]/gu, \'\')', false);
     }
 
