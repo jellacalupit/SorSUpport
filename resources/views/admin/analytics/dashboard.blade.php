@@ -339,8 +339,8 @@
 
                 <div class="grid min-w-0 items-stretch gap-4 lg:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.5fr)]" data-analytics-distribution-row>
                     <div class="grid min-w-0 gap-4 lg:grid-rows-2" data-analytics-distribution-stack>
-                        <x-donut-chart class="h-full" title="Status" empty-message="No tickets in this period." :segments="$statusSegments" total-label="Tickets" :legend-columns="1" ring-class="h-32 w-32 sm:h-36 sm:w-36" :stroke-width="15" />
-                        <x-donut-chart class="h-full" title="Classification" :segments="$classificationSegments" total-label="Tickets" :legend-columns="1" ring-class="h-32 w-32 sm:h-36 sm:w-36" :stroke-width="15" />
+                        <x-donut-chart class="h-full" title="Status" empty-message="No tickets in this period." :segments="$statusSegments" />
+                        <x-donut-chart class="h-full" title="Classification" :segments="$classificationSegments" />
                     </div>
 
                     <article class="{{ $cardClass }} flex min-w-0 flex-col">

@@ -8,8 +8,6 @@
     $strokeWidth = (float) $strokeWidth;
     $total = array_sum(array_column($segments, 'count'));
 
-    // The ring runs counter-clockwise from the top. Each colour ends in a rounded tip that laps
-    // over the start of the next colour, so only the leading end of a colour is curved.
     $pointAt = fn (float $fraction) => [
         round(50 - $radius * sin($fraction * 2 * pi()), 3),
         round(50 - $radius * cos($fraction * 2 * pi()), 3),
@@ -37,7 +35,6 @@
             'to' => $pointAt($end),
             'delay_ms' => $animationCursorMs,
             'duration_ms' => $segmentDurationMs,
-            'cap_delay_ms' => $animationCursorMs + $segmentDurationMs,
         ];
         $animationCursorMs += $segmentDurationMs;
         $start = $end;
@@ -88,20 +85,6 @@
             @endif
         @endforeach
 
-        {{-- Each colour owns its rounded end cap. Caps appear only after their matching arc finishes,
-             and the final cap is naturally rendered last above the first segment at 12 o'clock. --}}
-        @foreach ($arcs as $arc)
-            @unless ($arc['full'])
-                <circle
-                    class="dashboard-donut-cap-reveal pointer-events-none"
-                    style="--donut-cap-delay: {{ $arc['cap_delay_ms'] }}ms;"
-                    cx="{{ $arc['to'][0] }}"
-                    cy="{{ $arc['to'][1] }}"
-                    r="{{ $strokeWidth / 2 }}"
-                    fill="{{ $arc['color'] }}"
-                />
-            @endunless
-        @endforeach
     </svg>
 
 </span>

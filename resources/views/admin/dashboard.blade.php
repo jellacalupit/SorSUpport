@@ -20,7 +20,7 @@
             ->all();
         $classificationSegments = [
             ['label' => 'Needs Resolution', 'color' => '#7a1d2a', 'count' => (int) ($classificationBreakdown['needs_resolution'] ?? 0)],
-            ['label' => 'Informational', 'color' => '#111111', 'count' => (int) ($classificationBreakdown['informational'] ?? 0)],
+            ['label' => 'Informational', 'color' => '#14283f', 'count' => (int) ($classificationBreakdown['informational'] ?? 0)],
             ['label' => 'Invalid', 'color' => '#dc2626', 'count' => (int) ($classificationBreakdown['invalid'] ?? 0)],
             ['label' => 'Unclassified', 'color' => '#9ca3af', 'count' => (int) ($classificationBreakdown['unclassified'] ?? 0)],
         ];
@@ -43,8 +43,8 @@
 
         <!-- Status and classification -->
         <div class="grid grid-cols-2 gap-2 sm:gap-3">
-            <x-donut-chart title="Status" :segments="$statusSegments" stack />
-            <x-donut-chart title="Classification" :segments="$classificationSegments" stack />
+            <x-donut-chart title="Status" :segments="$statusSegments" />
+            <x-donut-chart title="Classification" :segments="$classificationSegments" />
         </div>
 
         <!-- Volume -->
@@ -289,7 +289,7 @@
     {{-- Desktop: the original dashboard --}}
     <div class="admin-desktop-dashboard hidden lg:block">
     <div class="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-3">
-        <div class="grid min-h-0 min-w-0 grid-rows-[80px_176px_minmax(0,1fr)] gap-3">
+        <div class="grid min-h-0 min-w-0 grid-rows-[80px_auto_minmax(0,1fr)] gap-3">
             <div class="grid w-full grid-cols-4 items-stretch gap-3">
                 <div>
                     <x-stat-card compact label="Tickets" :value="$totalTickets" tone="primary" class="flex h-full min-h-0 flex-col justify-center !py-2.5" />
@@ -306,108 +306,9 @@
             </div>
 
             <div class="grid w-full grid-cols-2 items-stretch gap-3">
-                <div class="min-w-0">
-                    @php
-                        $statusTotal = array_sum(array_column($statusSegments, 'count')) ?: 0;
-                        $statusCircumference = 2 * pi() * 38;
-                        $statusOffset = 0;
-                    @endphp
-
-                    <div
-                        x-data="{ activeSegment: null }"
-                        x-on:donut-segment-enter="activeSegment = $event.detail"
-                        x-on:donut-segment-leave="activeSegment = null"
-                        class="flex h-full min-h-0 items-center rounded-[20px] border border-border bg-white p-3 shadow-sm"
-                    >
-                        <div class="flex items-center gap-1.5 pl-0.5 sm:gap-2 sm:pl-1">
-                            <div class="shrink-0">
-                                <div class="relative h-24 w-24 xl:h-28 xl:w-28">
-                                    <x-donut-ring :segments="$statusSegments" :stroke-width="15" class="h-full w-full drop-shadow-sm" />
-                                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                                            <span class="text-lg font-bold text-foreground sm:text-xl" x-text="activeSegment?.count ?? {{ $statusTotal }}">{{ $statusTotal }}</span>
-                                            <span class="text-[8px] text-muted-foreground">Tickets</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="min-w-0 flex-1 pt-0.5">
-                                <div class="text-left text-xs font-semibold text-black sm:text-sm">Status</div>
-                                <div class="mt-1.5 flex flex-col gap-0.5 text-[9px] leading-tight text-foreground sm:text-[10px]">
-                                    @foreach ($statusSegments as $segment)
-                                        <div
-                                            data-segment-label="{{ $segment['label'] }}"
-                                            class="flex min-w-0 items-center gap-1.5"
-                                            x-bind:class="activeSegment?.label === $el.dataset.segmentLabel ? 'font-semibold' : ''"
-                                        >
-                                            <span
-                                                class="shrink-0 rounded-sm transition-[width,height] duration-150"
-                                                x-bind:class="activeSegment?.label === $el.parentElement.dataset.segmentLabel ? 'h-3 w-3' : 'h-2.5 w-2.5'"
-                                                style="background-color: {{ $segment['color'] }};"
-                                            ></span>
-                                            <span class="min-w-0 break-words">{{ $segment['label'] }}</span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="min-w-0">
-                    @php
-                        $classificationLegend = [
-                            'needs_resolution' => ['label' => 'Needs Resolution', 'color' => '#7a1d2a', 'count' => (int) ($classificationBreakdown['needs_resolution'] ?? 0)],
-                            'informational' => ['label' => 'Informational', 'color' => '#111111', 'count' => (int) ($classificationBreakdown['informational'] ?? 0)],
-                            'invalid' => ['label' => 'Invalid', 'color' => '#dc2626', 'count' => (int) ($classificationBreakdown['invalid'] ?? 0)],
-                            'unclassified' => ['label' => 'Unclassified', 'color' => '#9ca3af', 'count' => (int) ($classificationBreakdown['unclassified'] ?? 0)],
-                        ];
-                        $classificationSegments = collect($classificationLegend)->values()->all();
-                        $classificationTotal = array_sum(array_column($classificationSegments, 'count')) ?: 0;
-                        $classificationCircumference = 2 * pi() * 38;
-                        $classificationOffset = 0;
-                    @endphp
-
-                    <div
-                        x-data="{ activeSegment: null }"
-                        x-on:donut-segment-enter="activeSegment = $event.detail"
-                        x-on:donut-segment-leave="activeSegment = null"
-                        class="flex h-full min-h-0 items-center rounded-[20px] border border-border bg-white p-3 shadow-sm"
-                    >
-                        <div class="flex items-center gap-1.5 pl-0.5 sm:gap-2 sm:pl-1">
-                            <div class="shrink-0">
-                                <div class="relative h-24 w-24 xl:h-28 xl:w-28">
-                                    <x-donut-ring :segments="$classificationSegments" :stroke-width="15" class="h-full w-full drop-shadow-sm" />
-                                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                                            <span class="text-lg font-bold text-foreground sm:text-xl" x-text="activeSegment?.count ?? {{ $classificationTotal }}">{{ $classificationTotal }}</span>
-                                            <span class="text-[8px] text-muted-foreground">Tickets</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="min-w-0 flex-1 pt-0.5">
-                                <div class="text-left text-xs font-semibold text-black sm:text-sm">Classification</div>
-                                <div class="mt-1.5 flex flex-col gap-0.5 text-[9px] text-foreground sm:text-[10px]">
-                                    @foreach ($classificationSegments as $segment)
-                                        <div
-                                            data-segment-label="{{ $segment['label'] }}"
-                                            class="flex items-center gap-1.5"
-                                            x-bind:class="activeSegment?.label === $el.dataset.segmentLabel ? 'font-semibold' : ''"
-                                        >
-                                            <span
-                                                class="rounded-sm transition-[width,height] duration-150"
-                                                x-bind:class="activeSegment?.label === $el.parentElement.dataset.segmentLabel ? 'h-3 w-3' : 'h-2.5 w-2.5'"
-                                                style="background-color: {{ $segment['color'] }};"
-                                            ></span>
-                                            <span>{{ $segment['label'] }}</span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <x-donut-chart title="Status" :segments="$statusSegments" />
+                <x-donut-chart title="Classification" :segments="$classificationSegments" />
             </div>
-
             <section class="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-white shadow-sm">
                 <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-muted/50 px-4 py-2.5">
                     <h3 class="text-sm font-semibold text-foreground">Recent Tickets</h3>
@@ -934,7 +835,7 @@
                     grid: { display: false, drawBorder: false },
                     offset: true,
                     ticks: {
-                        color: horizontal ? '#111111' : muted,
+                        color: horizontal ? '#14283f' : muted,
                         font: { family: fontSans, size: horizontal ? 12 : 10, weight: '400' },
                         maxRotation: 0,
                         minRotation: 0,
@@ -948,7 +849,7 @@
                 };
                 if (model.type === 'bar') {
                     categoryAxis.ticks.display = true;
-                    categoryAxis.ticks.color = '#111111';
+                    categoryAxis.ticks.color = '#14283f';
                 }
                 const valueAxis = {
                     beginAtZero: true,
@@ -1021,7 +922,7 @@
                             tooltip: {
                                 position: 'dashboardVolume',
                                 backgroundColor: '#ffffff',
-                                titleColor: '#111111',
+                                titleColor: '#14283f',
                                 bodyColor: lineColor,
                                 titleFont: { family: fontSans, size: 12, weight: '600' },
                                 bodyFont: { family: fontSans, size: 11, weight: '600' },

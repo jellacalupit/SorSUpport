@@ -323,12 +323,6 @@
     }
 }
 
-@keyframes dashboard-donut-cap-reveal {
-    from {
-        opacity: 0;
-    }
-}
-
 .dashboard-donut-segment-reveal {
     stroke-dasharray: 100;
     stroke-dashoffset: 0;
@@ -339,14 +333,8 @@
     animation: dashboard-progress-grow 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dashboard-donut-cap-reveal {
-    opacity: 1;
-    animation: dashboard-donut-cap-reveal 60ms ease-out var(--donut-cap-delay) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .dashboard-donut-segment-reveal,
-    .dashboard-donut-cap-reveal,
     .dashboard-progress-fill {
         animation: none;
     }
