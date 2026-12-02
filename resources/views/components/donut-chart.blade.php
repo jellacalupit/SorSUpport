@@ -16,7 +16,7 @@
     @endif
     <div class="mx-auto mt-2 grid w-full max-w-sm flex-1 content-center items-center justify-items-center gap-2 @min-[12rem]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] @min-[12rem]:gap-3">
         <div class="relative aspect-square w-full max-w-20 @min-[12rem]:max-w-36">
-            <x-donut-ring :segments="$segments" :stroke-width="13" />
+            <x-donut-ring :segments="$segments" :stroke-width="16" />
             <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span class="text-lg font-bold leading-none tabular-nums text-foreground" x-text="activeSegment?.count ?? {{ $total }}">{{ $total }}</span>
                 <span class="text-[10px] text-muted-foreground">Tickets</span>

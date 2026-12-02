@@ -313,7 +313,7 @@
 
 @keyframes dashboard-donut-segment-reveal {
     from {
-        stroke-dashoffset: 100;
+        opacity: 0;
     }
 }
 
@@ -324,8 +324,6 @@
 }
 
 .dashboard-donut-segment-reveal {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 0;
     animation: dashboard-donut-segment-reveal var(--donut-duration) linear var(--donut-delay) both;
 }
 
