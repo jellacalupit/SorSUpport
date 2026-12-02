@@ -29,6 +29,16 @@ class AuthenticationTest extends TestCase
             ->assertSessionHasErrors(['username' => 'Student or Staff ID is required.']);
     }
 
+    public function test_login_redisplays_the_id_after_an_incorrect_password(): void
+    {
+        $this->from('/login')->post('/login', [
+            'username' => '20261202',
+            'password' => 'incorrect',
+        ])->assertSessionHasErrors('password');
+
+        $this->get('/login')->assertOk()->assertSee('value="20261202"', false);
+    }
+
     public function test_ui_prototype_pages_follow_complaint_flow_without_authentication(): void
     {
         $this->get(route('verification.notice'))->assertOk()->assertSee('Verify Your Email')->assertDontSee('Proceed');

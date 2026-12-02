@@ -15,7 +15,7 @@
                 pattern="[0-9]*"
                 data-numeric-only
                 data-error-input
-                :value="old('username')"
+                value="{{ is_string(old('username')) ? old('username') : '' }}"
                 autofocus
                 autocomplete="off"
 

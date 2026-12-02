@@ -45,6 +45,27 @@ class TicketListPagingTest extends TestCase
         }
     }
 
+    public function test_admin_pagination_refreshes_ticket_details_together_with_the_links(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SDS_ADMIN]);
+        $this->actingAs($admin);
+
+        foreach ([1 => 15, 2 => 2] as $page => $count) {
+            $response = $this->get(route('admin.complaints.index', ['page' => $page]))->assertOk();
+            $document = (new \Masterminds\HTML5(['disable_html_ns' => true]))->loadHTML($response->getContent());
+            $xpath = new \DOMXPath($document);
+            $results = $xpath->query('//*[@data-ticket-results]')->item(0);
+            $this->assertNotNull($results);
+            $links = $xpath->query('.//a[@data-admin-ticket-link]', $results);
+            $this->assertCount($count * 2, $links);
+            foreach ($links as $link) {
+                $id = $link->getAttribute('data-admin-ticket-link');
+                $this->assertCount(1, $xpath->query(".//template[@id='{$id}']", $results));
+            }
+            $this->assertCount(0, $xpath->query('.//*[@id="admin-ticket-drawer"]', $results));
+        }
+    }
+
     public function test_the_student_list_shows_fifteen_and_loads_the_rest_on_phones(): void
     {
         $page = $this->actingAs($this->student)->get(route('student.complaints.index'))->assertOk()->getContent();

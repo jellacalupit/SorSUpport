@@ -56,6 +56,10 @@
         && ($viewer?->isStudent() || $viewer?->isRecipient());
     $statusDisplay = $ticket->displayStatus()
         ?? (($viewer?->isStudent() || $viewer?->isRecipient()) ? $ticket->outcomeLabel() : null);
+    if ($studentView && $ticket->status === \App\Models\Ticket::STATUS_SUBMITTED && $ticket->isAwaitingReview()
+        && app(\App\Services\TicketWorkflow::class)->pendingReturnToSds($ticket)) {
+        $statusDisplay = 'Waiting for SDS Reassignment';
+    }
     $studentActionLabels = [
         'returned_to_sds' => 'Returned to SDS for reassignment',
         'complaint_submitted' => 'Ticket submitted',

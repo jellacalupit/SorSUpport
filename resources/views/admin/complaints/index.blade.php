@@ -199,21 +199,6 @@
             </table>
         </div>
         @if ($complaints->hasPages())<div class="mt-2">{{ $complaints->links() }}</div>@endif
-        </div>
-
-        <div id="admin-ticket-drawer" class="pointer-events-none invisible fixed inset-0 z-50" aria-hidden="true">
-            <div data-admin-ticket-backdrop class="absolute inset-0 bg-black/35 opacity-0 transition-opacity"></div>
-            <aside data-admin-ticket-panel class="absolute top-0 right-0 flex h-full w-full max-w-full translate-x-full flex-col overflow-y-auto bg-background shadow-2xl transition-transform duration-200 sm:max-w-[50vw]" role="dialog" aria-modal="true" aria-label="Ticket details">
-                <div class="sticky top-0 z-10 flex items-start justify-between border-b border-border bg-card px-4 py-3">
-                    <div>
-                        <h2 class="font-display text-lg font-bold text-primary">Ticket Details</h2>
-                    </div>
-                    <button type="button" data-admin-ticket-close class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-xl leading-none text-muted-foreground hover:bg-muted hover:text-primary" aria-label="Close ticket details">&times;</button>
-                </div>
-                <div data-admin-ticket-body class="p-4"></div>
-            </aside>
-        </div>
-
         @foreach ($complaints as $complaint)
             @php
                 $ticket = $complaint->ticket;
@@ -382,6 +367,21 @@
             </template>
         @endforeach
 
+        </div>
+
+        <div id="admin-ticket-drawer" class="pointer-events-none invisible fixed inset-0 z-50" aria-hidden="true">
+            <div data-admin-ticket-backdrop class="absolute inset-0 bg-black/35 opacity-0 transition-opacity"></div>
+            <aside data-admin-ticket-panel class="absolute top-0 right-0 flex h-full w-full max-w-full translate-x-full flex-col overflow-y-auto bg-background shadow-2xl transition-transform duration-200 sm:max-w-[50vw]" role="dialog" aria-modal="true" aria-label="Ticket details">
+                <div class="sticky top-0 z-10 flex items-start justify-between border-b border-border bg-card px-4 py-3">
+                    <div>
+                        <h2 class="font-display text-lg font-bold text-primary">Ticket Details</h2>
+                    </div>
+                    <button type="button" data-admin-ticket-close class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-xl leading-none text-muted-foreground hover:bg-muted hover:text-primary" aria-label="Close ticket details">&times;</button>
+                </div>
+                <div data-admin-ticket-body class="p-4"></div>
+            </aside>
+        </div>
+
         <style>
             [data-ticket-results] td:has(.brand-gradient) {
                 overflow: visible;
@@ -456,10 +456,7 @@
                 const backdrop = drawer.querySelector('[data-admin-ticket-backdrop]');
                 const closeButton = drawer.querySelector('[data-admin-ticket-close]');
 
-                function openTicket(complaintId) {
-                    const template = document.getElementById(complaintId);
-                    if (!template) return;
-
+                function openTicket(template) {
                     body.innerHTML = '';
                     body.appendChild(template.content.cloneNode(true));
                     if (window.Alpine) window.Alpine.initTree(body);
@@ -490,9 +487,11 @@
 
                 document.addEventListener('click', (event) => {
                     const link = event.target.closest('[data-admin-ticket-link]');
-                    if (!link) return;
+                    if (!link || !drawer.isConnected || event.defaultPrevented) return;
                     // Below desktop width the ticket opens as its own page instead of the side panel.
                     if (window.innerWidth < 1024 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    const template = document.getElementById(link.dataset.adminTicketLink);
+                    if (!(template instanceof HTMLTemplateElement)) return;
                     event.preventDefault();
 
                     // Opening a ticket marks it as read.
@@ -511,8 +510,7 @@
                             },
                         }).catch(() => {});
                     }
-                    const complaintId = link.getAttribute('data-admin-ticket-link');
-                    if (complaintId) openTicket(complaintId);
+                    openTicket(template);
                 });
             })();
         </script>
