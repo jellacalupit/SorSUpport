@@ -27,7 +27,7 @@ class ProfileUpdateRequest extends FormRequest
                     'required', 'string', 'lowercase', 'email', 'max:255',
                     Rule::unique(User::class)->ignore($this->user()->id),
                 ],
-                'username' => ['required', 'digits_between:1,20', Rule::unique(User::class)->ignore($this->user()->id)],
+                'username' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique(User::class)->ignore($this->user()->id)],
                 'unit' => [
                     'nullable',
                     'string',
@@ -58,7 +58,7 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'username' => ['sometimes', 'required', 'string', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
-            'staff_id' => ['sometimes', 'required', 'string', 'max:255'],
+            'staff_id' => ['sometimes', 'required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/'],
             'unit' => ['sometimes', 'required', 'string', 'max:255'],
             'designation' => ['sometimes', 'required', 'string', 'max:255'],
         ];
@@ -76,6 +76,8 @@ class ProfileUpdateRequest extends FormRequest
             'last_name.regex' => 'Last name may only contain letters, spaces, and hyphen.',
             'email.required' => 'This field is required.',
             'username.required' => 'This field is required.',
+            'username.regex' => 'Staff ID may only contain letters, numbers, and hyphens.',
+            'staff_id.regex' => 'Staff ID may only contain letters, numbers, and hyphens.',
             'unit.required' => 'This field is required.',
             'designation.required' => 'This field is required.',
         ];

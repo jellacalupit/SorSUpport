@@ -227,7 +227,7 @@
 
                                     <div class="grid gap-0.5">
                                         <label for="profile-username" class="text-[11px] font-medium text-muted-foreground">Staff ID <span class="text-destructive">*</span></label>
-                                        <input id="profile-username" name="username" inputmode="numeric" pattern="[0-9]+" value="{{ old('username', $isInitialAdminSetup ? '' : ($recipient?->staff_id ?? $user->username)) }}" data-required="true" aria-describedby="profile-username-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                                        <input id="profile-username" name="username" pattern="[A-Za-z0-9\-]+" value="{{ old('username', $isInitialAdminSetup ? '' : ($recipient?->staff_id ?? $user->username)) }}" data-required="true" aria-describedby="profile-username-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                                         <div data-error-slot class="{{ $errors->has('username') ? 'min-h-4' : 'hidden' }}">
                                             <p id="profile-username-empty-error" class="hidden text-[11px] font-medium text-destructive">This field is required.</p>
                                             @error('username') <p data-server-error class="text-[11px] text-destructive">{{ $message }}</p> @enderror

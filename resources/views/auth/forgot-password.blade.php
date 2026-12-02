@@ -38,9 +38,6 @@
                     name="username"
                 aria-label="Student or Staff ID"
                     value="{{ old('username') }}"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                    data-numeric-only
                     data-error-input
                 autofocus
                     autocomplete="username"
@@ -59,26 +56,16 @@
     </form>
 
     <script nonce="{{ Vite::cspNonce() }}">
-        document.querySelectorAll('[data-numeric-only]').forEach(function (numericInput) {
-            numericInput.addEventListener('beforeinput', function (event) {
-                if (event.data && /\D/.test(event.data)) {
-                    event.preventDefault();
-                }
-            });
-
-            numericInput.addEventListener('input', function () {
-                numericInput.value = numericInput.value.replace(/\D/g, '');
-            });
-
-            numericInput.addEventListener('input', function () {
-                const error = numericInput.closest('.grid')?.querySelector('[data-input-error]');
+        document.querySelectorAll('[data-error-input]').forEach(function (input) {
+            input.addEventListener('input', function () {
+                const error = input.closest('.grid')?.querySelector('[data-input-error]');
 
                 if (error) {
                     error.classList.add('hidden');
                 }
 
-                numericInput.classList.remove('border-destructive', 'focus-visible:ring-destructive');
-                numericInput.classList.add('border-input', 'focus-visible:ring-ring');
+                input.classList.remove('border-destructive', 'focus-visible:ring-destructive');
+                input.classList.add('border-input', 'focus-visible:ring-ring');
             });
         });
     </script>

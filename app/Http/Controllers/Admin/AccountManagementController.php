@@ -144,9 +144,9 @@ class AccountManagementController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\p{L}-]+$/u'],
             'email' => 'required|email|unique:users,email',
             'role' => 'required|in:student,recipient',
         ]);
@@ -166,7 +166,7 @@ class AccountManagementController extends Controller
 
         if ($validated['role'] === AppUser::ROLE_RECIPIENT) {
             $recipientData = $request->validate([
-                'staff_id' => ['required', 'string', 'max:255'],
+                'staff_id' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/'],
                 'unit' => ['required', 'string', Rule::exists('units', 'name')],
                 'designation' => ['required', 'string', 'max:255'],
             ]);
@@ -280,7 +280,7 @@ class AccountManagementController extends Controller
 
         if ($user->role === AppUser::ROLE_RECIPIENT) {
             $recipientData = $request->validate([
-                'staff_id' => ['required', 'string', 'max:255'],
+                'staff_id' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+$/'],
                 'unit' => ['required', 'string', Rule::exists('units', 'name')],
                 'designation' => ['required', 'string', 'max:255'],
             ]);

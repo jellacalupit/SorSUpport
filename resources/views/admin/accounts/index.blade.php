@@ -464,17 +464,17 @@
                     <div class="grid gap-3 md:grid-cols-3">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-student-first-name" class="text-[11px] font-medium text-muted-foreground">First Name <span class="text-destructive">*</span></label>
-                            <input id="new-student-first-name" x-model="first_name" name="first_name" aria-describedby="new-student-first-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-student-first-name" x-model="first_name" name="first_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" aria-describedby="new-student-first-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-student-first-name-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-student-middle-name" class="text-[11px] font-medium text-muted-foreground">Middle Name</label>
-                            <input id="new-student-middle-name" x-model="middle_name" name="middle_name" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-student-middle-name" x-model="middle_name" name="middle_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">&nbsp;</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-student-last-name" class="text-[11px] font-medium text-muted-foreground">Last Name <span class="text-destructive">*</span></label>
-                            <input id="new-student-last-name" x-model="last_name" name="last_name" aria-describedby="new-student-last-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-student-last-name" x-model="last_name" name="last_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" aria-describedby="new-student-last-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-student-last-name-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>
@@ -482,7 +482,7 @@
                     <div class="grid gap-3 md:grid-cols-2">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-student-id" class="text-[11px] font-medium text-muted-foreground">Student ID <span class="text-destructive">*</span></label>
-                            <input id="new-student-id" name="student_id" type="text" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" aria-describedby="new-student-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-student-id" name="student_id" type="text" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-account-character-filter="digits" aria-describedby="new-student-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-student-id-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
@@ -616,7 +616,7 @@
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="edit-student-id" class="text-[11px] font-medium text-muted-foreground">Student ID <span class="text-destructive">*</span></label>
-                            <input id="edit-student-id" x-model="editStudentId" name="student_id" aria-describedby="edit-student-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="edit-student-id" x-model="editStudentId" name="student_id" type="text" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-account-character-filter="digits" aria-describedby="edit-student-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="edit-student-id-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>
@@ -746,7 +746,7 @@
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="edit-recipient-staff-id" class="text-[11px] font-medium text-muted-foreground">Staff ID <span class="text-destructive">*</span></label>
-                            <input id="edit-recipient-staff-id" x-model="editRecipientStaffId" name="staff_id" aria-describedby="edit-recipient-staff-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="edit-recipient-staff-id" x-model="editRecipientStaffId" name="staff_id" pattern="[A-Za-z0-9\-]+" title="Use letters, numbers, and hyphens only." data-account-character-filter="staff-id" aria-describedby="edit-recipient-staff-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="edit-recipient-staff-id-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>
@@ -808,17 +808,17 @@
                     <div class="grid gap-3 md:grid-cols-3">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-recipient-first-name" class="text-[11px] font-medium text-muted-foreground">First Name <span class="text-destructive">*</span></label>
-                            <input id="new-recipient-first-name" x-model="recipientFirstName" name="first_name" aria-describedby="new-recipient-first-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-recipient-first-name" x-model="recipientFirstName" name="first_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" aria-describedby="new-recipient-first-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-recipient-first-name-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-recipient-middle-name" class="text-[11px] font-medium text-muted-foreground">Middle Name</label>
-                            <input id="new-recipient-middle-name" x-model="recipientMiddleName" name="middle_name" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-recipient-middle-name" x-model="recipientMiddleName" name="middle_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">&nbsp;</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-recipient-last-name" class="text-[11px] font-medium text-muted-foreground">Last Name <span class="text-destructive">*</span></label>
-                            <input id="new-recipient-last-name" x-model="recipientLastName" name="last_name" aria-describedby="new-recipient-last-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-recipient-last-name" x-model="recipientLastName" name="last_name" pattern="[\p{L}\-]+" title="Use letters and hyphens only." data-account-character-filter="name" aria-describedby="new-recipient-last-name-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-recipient-last-name-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                     </div>
@@ -826,7 +826,7 @@
                     <div class="grid gap-3 md:grid-cols-2">
                         <div class="grid min-h-[74px] gap-0.5">
                             <label for="new-recipient-staff-id" class="text-[11px] font-medium text-muted-foreground">Staff ID <span class="text-destructive">*</span></label>
-                            <input id="new-recipient-staff-id" x-model="recipientStaffId" name="staff_id" aria-describedby="new-recipient-staff-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                            <input id="new-recipient-staff-id" x-model="recipientStaffId" name="staff_id" pattern="[A-Za-z0-9\-]+" title="Use letters, numbers, and hyphens only." data-account-character-filter="staff-id" aria-describedby="new-recipient-staff-id-empty-error" class="h-8 w-full rounded-md border border-input bg-muted px-2 text-[12px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                             <p id="new-recipient-staff-id-empty-error" class="invisible min-h-[14px] text-[11px] font-medium text-destructive opacity-0">This field is required.</p>
                         </div>
                         <div class="grid min-h-[74px] gap-0.5">
@@ -959,6 +959,20 @@
 
 <script nonce="{{ Vite::cspNonce() }}">
 (() => {
+    const accountCharacterFilters = {
+        name: (value) => value.replace(/[^\p{L}-]/gu, ''),
+        digits: (value) => value.replace(/\D/g, ''),
+        'staff-id': (value) => value.replace(/[^A-Za-z0-9-]/g, ''),
+    };
+
+    document.addEventListener('input', (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement)) return;
+
+        const filter = accountCharacterFilters[input.dataset.accountCharacterFilter];
+        if (filter) input.value = filter(input.value);
+    }, true);
+
     const bulkUploadInput = document.getElementById('bulk-upload-input');
     const bulkUploadForm = document.getElementById('bulk-upload-form');
     const bulkUploadTrigger = document.getElementById('bulk-upload-trigger');

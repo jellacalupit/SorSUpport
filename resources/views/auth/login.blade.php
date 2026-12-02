@@ -11,9 +11,6 @@
                 class="flex h-11 w-full rounded-xl border {{ $errors->has('username') ? 'border-destructive focus-visible:ring-destructive' : 'border-input focus-visible:ring-ring' }} bg-muted px-3 text-xs text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 sm:text-sm"
                 type="text"
                 name="username"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                data-numeric-only
                 data-error-input
                 value="{{ is_string(old('username')) ? old('username') : '' }}"
                 autofocus
@@ -62,18 +59,6 @@
                 if (!input || !usernameInput || !toggleButton || !eyeIcon || !eyeOffIcon) {
                     return;
                 }
-
-                document.querySelectorAll('[data-numeric-only]').forEach(function (numericInput) {
-                    numericInput.addEventListener('beforeinput', function (event) {
-                        if (event.data && /\D/.test(event.data)) {
-                            event.preventDefault();
-                        }
-                    });
-
-                    numericInput.addEventListener('input', function () {
-                        numericInput.value = numericInput.value.replace(/\D/g, '');
-                    });
-                });
 
                 [usernameInput, input].forEach(function (field) {
                     field.addEventListener('input', function () {

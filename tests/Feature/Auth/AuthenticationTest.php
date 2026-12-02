@@ -15,7 +15,27 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get('/login');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertDontSee('data-numeric-only')
+            ->assertDontSee('inputmode="numeric"');
+    }
+
+    public function test_staff_can_log_in_with_a_hyphenated_staff_id(): void
+    {
+        $user = User::factory()->create([
+            'role' => User::ROLE_RECIPIENT,
+            'username' => 'STAFF-01',
+            'password' => \Illuminate\Support\Facades\Hash::make('password'),
+            'email_verified_at' => now(),
+            'must_change_password' => false,
+        ]);
+
+        $this->post('/login', [
+            'username' => 'STAFF-01',
+            'password' => 'password',
+        ])->assertRedirect(route('recipient.dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_login_rejects_empty_credentials(): void

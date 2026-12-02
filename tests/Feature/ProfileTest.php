@@ -84,7 +84,7 @@ class ProfileTest extends TestCase
                 'last_name' => 'Admin',
                 'extension' => 'Sr.',
                 'email' => 'updated-admin@example.com',
-                'username' => '1002',
+                'username' => 'SDS-1002',
                 'unit' => 'Student Development Services',
                 'designation' => 'Administrator',
                 'role' => User::ROLE_SDS_ADMIN,
@@ -98,7 +98,7 @@ class ProfileTest extends TestCase
             'id' => $user->id,
             'name' => 'Updated SDS Admin Sr.',
             'email' => 'updated-admin@example.com',
-            'username' => '1002',
+            'username' => 'SDS-1002',
         ]);
 
         $this->assertDatabaseHas('recipients', [

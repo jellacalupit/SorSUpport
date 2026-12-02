@@ -144,13 +144,57 @@ class BulkAccountUploadTest extends TestCase
             'designation' => 'Head',
         ];
 
-        $this->actingAs($admin)->post(route('admin.accounts.store'), $recipient('R6001', 'CICT'))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.accounts.store'), $recipient('R-6001', 'CICT'))->assertSessionHasNoErrors();
         $this->actingAs($admin)->post(route('admin.accounts.store'), $recipient('R6002', 'Guidance Office'))->assertSessionHasNoErrors();
         $this->actingAs($admin)->post(route('admin.accounts.store'), $recipient('R6003', 'Unknown Office'))->assertSessionHasErrors('unit');
+        $this->actingAs($admin)->post(route('admin.accounts.store'), $recipient('R_6004', 'CICT'))->assertSessionHasErrors('staff_id');
 
-        $this->assertDatabaseHas('recipients', ['staff_id' => 'R6001', 'unit' => 'CICT']);
+        $this->assertDatabaseHas('recipients', ['staff_id' => 'R-6001', 'unit' => 'CICT']);
         $this->assertDatabaseHas('recipients', ['staff_id' => 'R6002', 'unit' => 'Guidance Office']);
         $this->assertDatabaseMissing('recipients', ['staff_id' => 'R6003']);
+        $this->assertDatabaseMissing('recipients', ['staff_id' => 'R_6004']);
+    }
+
+    public function test_manual_account_creation_only_accepts_letters_and_hyphens_in_names_and_digits_in_student_ids(): void
+    {
+        $admin = $this->admin();
+        $student = [
+            'first_name' => 'Anne-Marie',
+            'last_name' => 'Student',
+            'email' => 'anne.marie@student.test',
+            'role' => User::ROLE_STUDENT,
+            'student_id' => '2024A001',
+            'college' => 'CICT',
+            'program' => 'BSIT',
+            'year_level' => 1,
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.store'), $student)
+            ->assertSessionHasErrors('student_id');
+
+        $student['student_id'] = '20247001';
+        $student['first_name'] = 'Anne1';
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.store'), $student)
+            ->assertSessionHasErrors('first_name');
+
+        $student['first_name'] = 'Anne-Marie';
+        $student['last_name'] = 'Student One';
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.store'), $student)
+            ->assertSessionHasErrors('last_name');
+
+        $student['last_name'] = 'Student';
+        $student['middle_name'] = 'M.';
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.store'), $student)
+            ->assertSessionHasErrors('middle_name');
+
+        $student['middle_name'] = 'M';
+        $this->actingAs($admin)
+            ->post(route('admin.accounts.store'), $student)
+            ->assertSessionHasNoErrors();
     }
 
     public function test_accounts_can_be_filtered_by_college_and_program(): void
@@ -504,7 +548,7 @@ class BulkAccountUploadTest extends TestCase
         $response = $this->actingAs($admin)
             ->put(route('admin.accounts.update', $recipient), [
                 'first_name' => 'Updated',
-                'middle_name' => 'M.',
+                'middle_name' => 'M',
                 'last_name' => 'Recipient',
                 'email' => 'updated.recipient@test.local',
                 'staff_id' => 'R2002',

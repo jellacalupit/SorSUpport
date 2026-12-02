@@ -16,7 +16,9 @@ class PasswordResetTest extends TestCase
     {
         $response = $this->get('/forgot-password');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertDontSee('data-numeric-only')
+            ->assertDontSee('inputmode="numeric"');
     }
 
     public function test_reset_password_link_requires_an_id(): void
@@ -35,6 +37,7 @@ class PasswordResetTest extends TestCase
 
         $user = User::factory()->create([
             'email' => 'jella@outlook.com',
+            'username' => 'STAFF-9001',
         ]);
 
         $response = $this->post('/forgot-password', ['username' => $user->username]);

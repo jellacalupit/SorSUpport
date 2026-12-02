@@ -131,11 +131,11 @@ class AccountsPageTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         // Still on the first-time password: it follows the corrected ID.
-        $edit($first, '260001');
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('260001', $first->user->fresh()->password));
+        $edit($first, '26-0001');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('26-0001', $first->user->fresh()->password));
 
         // A password the user chose is left alone.
-        $edit($second, '260002');
+        $edit($second, '26-0002');
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Their-Own-Pass1', $second->user->fresh()->password));
     }
 
@@ -160,6 +160,17 @@ class AccountsPageTest extends TestCase
             ->assertSee('#edit-recipient-account-form', false)
             ->assertSee('form[action*="/reactivate"]', false)
             ->assertSee('loadAccountResults(window.location.href, false)', false);
+    }
+
+    public function test_account_forms_restrict_names_and_ids_to_their_allowed_characters(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.accounts.index'))
+            ->assertOk()
+            ->assertSee('data-account-character-filter="name"', false)
+            ->assertSee('pattern="[\p{L}\-]+"', false)
+            ->assertSee('data-account-character-filter="digits"', false)
+            ->assertSee('data-account-character-filter="staff-id"', false)
+            ->assertSee('name: (value) => value.replace(/[^\p{L}-]/gu, \'\')', false);
     }
 
     public function test_recipient_deactivation_waits_until_all_open_tickets_are_reassigned(): void
