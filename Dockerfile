@@ -76,7 +76,8 @@ RUN sed -ri \
     /etc/apache2/apache2.conf \
     && sed -ri 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
     && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/' /etc/apache2/sites-available/000-default.conf \
-    && a2enmod rewrite
+    && a2dismod mpm_event mpm_worker \
+    && a2enmod mpm_prefork rewrite
 
 # Use inherited stdout for logs, including when the volume bootstrap starts as root.
 RUN sed -ri \
@@ -90,7 +91,8 @@ RUN a2enconf private-storage
 
 RUN printf '%s\n' 'ServerTokens Prod' 'ServerSignature Off' > /etc/apache2/conf-available/zz-server-identity.conf \
     && a2enconf zz-server-identity \
-    && printf '%s\n' 'expose_php = Off' > "$PHP_INI_DIR/conf.d/zz-server-identity.ini"
+    && printf '%s\n' 'expose_php = Off' > "$PHP_INI_DIR/conf.d/zz-server-identity.ini" \
+    && apache2ctl configtest
 
 EXPOSE 8080
 
