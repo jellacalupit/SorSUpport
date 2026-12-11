@@ -79,6 +79,16 @@ RUN sed -ri \
     && a2dismod mpm_event mpm_worker \
     && a2enmod mpm_prefork rewrite
 
+# Use the build-time module selection even if the runtime has extra enabled modules.
+RUN for module in /etc/apache2/mods-enabled/*.load /etc/apache2/mods-enabled/*.conf; do \
+        if [ -f "$module" ]; then printf 'Include /etc/apache2/mods-available/%s\n' "${module##*/}"; fi; \
+    done > /etc/apache2/sorsupport-modules.conf \
+    && sed -i \
+        -e 's@^IncludeOptional mods-enabled/\*\.load$@Include /etc/apache2/sorsupport-modules.conf@' \
+        -e '/^IncludeOptional mods-enabled\/\*\.conf$/d' \
+        /etc/apache2/apache2.conf \
+    && grep -Fxq 'Include /etc/apache2/sorsupport-modules.conf' /etc/apache2/apache2.conf
+
 # Use inherited stdout for logs, including when the volume bootstrap starts as root.
 RUN sed -ri \
     -e 's@^([[:space:]]*(ErrorLog|CustomLog) )\$\{APACHE_LOG_DIR\}/[^ ]+@\1"|/bin/cat"@' \
