@@ -68,11 +68,21 @@ RUN chown -R www-data:www-data \
 
 # Configure Apache to serve Laravel's public directory
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+ENV PORT=8080
 
 RUN sed -ri \
     -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
     /etc/apache2/sites-available/000-default.conf \
-    /etc/apache2/apache2.conf
+    /etc/apache2/apache2.conf \
+    && sed -ri 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
+    && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/' /etc/apache2/sites-available/000-default.conf \
+    && a2enmod rewrite
+
+# Use inherited stdout for logs, including when the volume bootstrap starts as root.
+RUN sed -ri \
+    -e 's@^([[:space:]]*(ErrorLog|CustomLog) )\$\{APACHE_LOG_DIR\}/[^ ]+@\1"|/bin/cat"@' \
+    /etc/apache2/apache2.conf /etc/apache2/sites-available/000-default.conf \
+    /etc/apache2/conf-available/other-vhosts-access-log.conf
 
 # Never serve private ticket attachments directly
 COPY docker/private-storage.conf /etc/apache2/conf-available/private-storage.conf
@@ -82,6 +92,7 @@ RUN printf '%s\n' 'ServerTokens Prod' 'ServerSignature Off' > /etc/apache2/conf-
     && a2enconf zz-server-identity \
     && printf '%s\n' 'expose_php = Off' > "$PHP_INI_DIR/conf.d/zz-server-identity.ini"
 
-EXPOSE 80
+EXPOSE 8080
 
+USER www-data
 CMD ["bash", "docker/start.sh"]

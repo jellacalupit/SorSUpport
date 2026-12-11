@@ -261,7 +261,9 @@
                                                 <span id="profile-position-label" class="truncate">{{ $profileDesignationValue !== '' ? $profileDesignationValue : 'Select position' }}</span>
                                                 <svg class="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                                             </summary>
-                                            <div id="profile-position-options" class="absolute top-full z-[100] mt-1 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-visible rounded-md border border-border bg-white p-1 text-foreground shadow-lg"></div>
+                                            <div id="profile-position-options" class="absolute top-full z-[100] mt-1 w-max min-w-full max-w-[calc(100vw-2rem)] overflow-visible rounded-md border border-border bg-white p-1 text-foreground shadow-lg">
+                                                <button type="button" data-profile-position-option="" class="relative flex w-full items-center rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-muted">Select position</button>
+                                            </div>
                                         </details>
                                         <input type="hidden" id="profile-designation" name="designation" data-profile-position value="{{ $profileDesignationValue }}">
                                         <div data-error-slot class="{{ $errors->has('designation') ? 'min-h-4' : 'hidden' }}">@error('designation') <p data-server-error class="text-[11px] text-destructive">{{ $message }}</p> @enderror</div>
@@ -287,14 +289,18 @@
                                     const departmentOptions = document.querySelectorAll('[data-profile-department-option]');
                                     const positionOptions = document.getElementById('profile-position-options');
                                     if (!departmentInput || !positionInput || !positionOptions) return;
-                                    const departments = @json($profileDepartmentOptions);
+                                    const departments = @js($profileDepartmentOptions);
                                     const selectedPosition = @js($profileDesignationValue);
+                                    const emptyPositionOption = positionOptions.firstElementChild;
                                     const renderPositions = () => {
                                         const department = departments.find((item) => item.name === departmentInput.value);
-                                        positionOptions.innerHTML = '<button type="button" data-profile-position-option="" class="relative flex w-full items-center rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-muted">Select position</button>';
-                                        (department?.positions || []).forEach((position) => {
-                                            positionOptions.insertAdjacentHTML('beforeend', `<button type="button" data-profile-position-option="${position.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')}" class="relative flex w-full items-center rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-muted">${position}</button>`);
+                                        const options = (department?.positions ?? []).map((position) => {
+                                            const option = emptyPositionOption.cloneNode();
+                                            option.dataset.profilePositionOption = position;
+                                            option.textContent = position;
+                                            return option;
                                         });
+                                        positionOptions.replaceChildren(emptyPositionOption.cloneNode(true), ...options);
                                         positionOptions.querySelectorAll('[data-profile-position-option]').forEach((option) => option.addEventListener('click', () => {
                                             positionInput.value = option.dataset.profilePositionOption;
                                             positionLabel.textContent = positionInput.value || 'Select position';

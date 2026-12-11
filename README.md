@@ -145,7 +145,9 @@ The app is deployed on Railway from the `main` branch using the [Dockerfile](Doc
 3. starts the queue worker and the scheduler that send emails and reminders,
 4. checks that the mail service can be reached and reports the result in the deployment log.
 
-Seeders do not run on deploy. Railway's public edge supplies the HTTPS scheme to Apache. Keep direct ingress to Apache restricted to trusted services and keep the attachment volume mounted at `/var/www/html/storage/app/public`.
+Seeders do not run on deploy. Railway's public edge supplies the HTTPS scheme to Apache. Apache listens on `PORT` (8080 by default). Before deploying this image, make sure any explicit public domain target port matches `PORT` and that the port is at least 1024.
+
+Keep the attachment volume mounted at `/var/www/html/storage/app/public`. If Railway mounts it with a root-owned directory, set `RAILWAY_RUN_UID=0`. The entrypoint sets ownership on the mount directory, then switches to `www-data` before running Laravel and Apache. The existing attachment files must be writable by `www-data`, which was also the application user on previous deployments.
 
 ## Project structure
 

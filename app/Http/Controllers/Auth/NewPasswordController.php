@@ -62,7 +62,7 @@ class NewPasswordController extends Controller
 
         // After a successful reset, return to login so the user can authenticate
         // with the new password. Otherwise, return the reset form with the error.
-        return $status == Password::PASSWORD_RESET
+        return $status === Password::PASSWORD_RESET
                     ? redirect()->route('login')
                     : back()->withInput($request->only('email'))
                         ->withErrors(['email' => __($status)]);

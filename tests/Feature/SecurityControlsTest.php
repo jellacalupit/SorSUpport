@@ -20,6 +20,16 @@ class SecurityControlsTest extends TestCase
             ->assertHeaderMissing('Access-Control-Allow-Origin');
     }
 
+    public function test_login_scopes_session_and_csrf_cookies_to_the_current_host(): void
+    {
+        $response = $this->get('/login')->assertOk();
+
+        foreach ([config('session.cookie'), 'XSRF-TOKEN'] as $name) {
+            $response->assertCookie($name);
+            $this->assertNull($response->getCookie($name, false)->getDomain());
+        }
+    }
+
     public function test_upgrade_preserves_passwords_and_revokes_pending_database_sessions(): void
     {
         $migration = require database_path('migrations/2026_11_27_000000_secure_pending_accounts.php');
