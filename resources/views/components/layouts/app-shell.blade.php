@@ -110,7 +110,10 @@
                     const navigation = performance.getEntriesByType('navigation')[0];
 
                     if (navigation?.type === 'reload' && window.location.search) {
-                        window.location.replace(window.location.pathname);
+                        const currentUrl = new URL(window.location.href);
+                        currentUrl.search = '';
+                        currentUrl.hash = '';
+                        window.location.replace(currentUrl.href);
                     }
                 })();
             </script>
@@ -584,11 +587,15 @@
                             addHistory = true
                         ) => {
 
+                            const destination = window.sameOriginUrl?.(url);
+                            if (!destination) return;
+
                             const currentNavigationRequest =
                                 ++navigationRequest;
 
                             const response =
-                                await fetch(url, {
+                                await fetch(destination, {
+                                    mode: 'same-origin',
                                     headers: {
                                         'X-Requested-With':
                                             'XMLHttpRequest',
@@ -635,8 +642,7 @@
                                 !currentMain
                             ) {
 
-                                window.location.href =
-                                    url;
+                                window.location.assign(destination.href);
 
                                 return;
 
@@ -691,7 +697,7 @@
                                 window.history.pushState(
                                     {},
                                     '',
-                                    url
+                                    destination.href
                                 );
 
                             }
@@ -727,10 +733,7 @@
                             ) {
 
                                 updateActiveNavigation(
-                                    new URL(
-                                        url,
-                                        window.location.origin
-                                    ),
+                                    destination,
                                     false
                                 );
 
@@ -748,12 +751,17 @@
                             'click',
                             async (event) => {
 
-                                const link = event.target.closest(
-                                    '[data-admin-nav], [data-admin-profile-nav], [data-admin-page-nav]'
+                                const link = event.target.closest?.(
+                                    'a[data-admin-nav][href], a[data-admin-profile-nav][href], a[data-admin-page-nav][href]'
                                 );
+                                if (!link || !shell.contains(link)) return;
+                                const destination = window.sameOriginUrl?.(link.getAttribute('href'));
+                                if (!event.isTrusted || !destination) {
+                                    event.preventDefault();
+                                    return;
+                                }
 
                                 if (
-                                    !link ||
                                     event.defaultPrevented ||
                                     event.button !== 0 ||
                                     event.metaKey ||
@@ -769,13 +777,12 @@
                                 try {
 
                                     await navigate(
-                                        link.href
+                                        destination.href
                                     );
 
                                 } catch {
 
-                                    window.location.href =
-                                        link.href;
+                                    window.location.assign(destination.href);
 
                                 }
 
@@ -1030,6 +1037,8 @@
                 };
 
                 const loadResults = async (form, url, { pushState = true, preserveLiveInputs = false } = {}) => {
+                    const destination = window.sameOriginUrl?.(url);
+                    if (!destination) return;
                     const requestId = ++searchRequest;
                     abortController?.abort();
                     abortController = new AbortController();
@@ -1037,7 +1046,8 @@
                     results?.classList.add('pointer-events-none', 'opacity-60');
 
                     try {
-                        const response = await fetch(url, {
+                        const response = await fetch(destination, {
+                            mode: 'same-origin',
                             headers: { 'X-Requested-With': 'XMLHttpRequest' },
                             signal: abortController.signal,
                         });
@@ -1048,9 +1058,9 @@
                             applyFilterDocument(form, nextDocument, { preserveLiveInputs });
                         }
 
-                        if (requestId === searchRequest && pushState) window.history.pushState({}, '', url);
+                        if (requestId === searchRequest && pushState) window.history.pushState({}, '', destination.href);
                     } catch (error) {
-                        if (error.name !== 'AbortError') window.location.assign(url);
+                        if (requestId === searchRequest && error.name !== 'AbortError') window.location.assign(destination.href);
                     } finally {
                         if (requestId === searchRequest) {
                             document.querySelector('[data-ticket-results]')?.classList.remove('pointer-events-none', 'opacity-60');
@@ -1112,8 +1122,12 @@
                     if (resetLink) {
                         const form = resetLink.closest('[data-ticket-filter-form]');
                         const results = document.querySelector('[data-ticket-results]');
-                        const url = new URL(resetLink.href, window.location.href);
-                        if (!form || !results || url.origin !== window.location.origin) return;
+                        const url = window.sameOriginUrl?.(resetLink.getAttribute('href'));
+                        if (!event.isTrusted || !url) {
+                            event.preventDefault();
+                            return;
+                        }
+                        if (!form || !results) return;
 
                         event.preventDefault();
                         loadResults(form, url.toString());
@@ -1126,13 +1140,15 @@
 
                     const form = link.closest('[data-ticket-filter-form]') || document.querySelector('[data-ticket-filter-form]');
                     const isFilterFormLink = Boolean(link.closest('[data-ticket-filter-form]'));
-                    const url = isFilterFormLink
-                        ? mergeFormParams(new URL(link.href, window.location.href), form)
-                        : new URL(link.href, window.location.href);
-                    if (url.origin !== window.location.origin) return;
+                    const url = window.sameOriginUrl?.(link.getAttribute('href'));
+                    if (!event.isTrusted || !url) {
+                        event.preventDefault();
+                        return;
+                    }
 
                     event.preventDefault();
-                    loadResults(form, url.toString(), { preserveLiveInputs: !isFilterFormLink });
+                    if (isFilterFormLink) mergeFormParams(url, form);
+                    loadResults(form, url.href, { preserveLiveInputs: !isFilterFormLink });
                 });
 
                 window.addEventListener('popstate', () => {

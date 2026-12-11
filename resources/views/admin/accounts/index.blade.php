@@ -1127,7 +1127,8 @@
         };
 
         const loadAccountResults = async (url, pushState = true) => {
-            if (!document.querySelector(filterFormSelector)) return;
+            const destination = window.sameOriginUrl?.(url);
+            if (!destination || !document.querySelector(filterFormSelector)) return;
             clearTimeout(searchTimer);
             const requestId = ++searchRequest;
             abortController?.abort();
@@ -1135,7 +1136,8 @@
             document.querySelectorAll(tableSelector).forEach((table) => table.classList.add('pointer-events-none'));
 
             try {
-                const response = await fetch(url, {
+                const response = await fetch(destination, {
+                    mode: 'same-origin',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     signal: abortController.signal,
                 });
@@ -1144,13 +1146,13 @@
                 if (requestId !== searchRequest) return;
                 const root = document.querySelector('[data-account-management]');
                 if (!root) return;
-                const category = new URL(url, window.location.href).searchParams.get('category_filter');
+                const category = destination.searchParams.get('category_filter');
                 const state = window.Alpine?.$data(root);
                 if (state) state.tab = category === 'recipients' ? 'recipients' : 'students';
                 replaceAccountFragments(html);
-                if (pushState) window.history.pushState({}, '', url);
+                if (pushState) window.history.pushState({}, '', destination.href);
             } catch (error) {
-                if (error.name !== 'AbortError') window.location.assign(url);
+                if (requestId === searchRequest && error.name !== 'AbortError') window.location.assign(destination.href);
             } finally {
                 if (requestId === searchRequest) {
                     document.querySelectorAll(tableSelector).forEach((table) => table.classList.remove('pointer-events-none'));
@@ -1207,8 +1209,11 @@
             const link = event.target.closest(`${filterFormSelector} a[href], ${tableSelector} a[href]`);
             if (!link) return;
 
-            const url = new URL(link.href, window.location.href);
-            if (url.origin !== window.location.origin) return;
+            const url = window.sameOriginUrl?.(link.getAttribute('href'));
+            if (!event.isTrusted || !url) {
+                event.preventDefault();
+                return;
+            }
             const table = link.closest(tableSelector);
             if (table) url.searchParams.set('category_filter', table.dataset.accountTable);
 

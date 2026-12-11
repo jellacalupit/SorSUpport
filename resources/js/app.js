@@ -1,7 +1,9 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import { sameOriginUrl } from './same-origin-url';
 
 window.Alpine = Alpine;
+window.sameOriginUrl = value => sameOriginUrl(value, window.location.href);
 
 Alpine.plugin(collapse);
 Alpine.start();
@@ -86,7 +88,7 @@ const ticketMarkerWatcher = new IntersectionObserver((entries) => {
 
 async function loadMoreTickets(marker) {
 	const list = marker.closest('[data-ticket-results]')?.querySelector('[data-ticket-list]');
-	const url = marker.dataset.nextUrl;
+	const url = window.sameOriginUrl(marker.dataset.nextUrl);
 
 	if (!phoneWidth.matches || loadingTickets.has(marker) || !list || !url) {
 		return;
@@ -96,7 +98,10 @@ async function loadMoreTickets(marker) {
 	marker.textContent = 'Loading more tickets…';
 
 	try {
-		const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+		const response = await fetch(url, {
+			mode: 'same-origin',
+			headers: { 'X-Requested-With': 'XMLHttpRequest' },
+		});
 
 		if (!response.ok) {
 			throw new Error('Unable to load more tickets');
@@ -180,11 +185,18 @@ document.addEventListener('change', (event) => {
 });
 
 document.addEventListener('click', async (event) => {
-	const link = event.target.closest('[data-ticket-filter-link]');
+	const link = event.target.closest?.('a[data-ticket-filter-link][href]');
 
 	if (!link) {
 		return;
 	}
+
+	const destination = window.sameOriginUrl(link.getAttribute('href'));
+	if (!event.isTrusted || !destination) {
+		event.preventDefault();
+		return;
+	}
+	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
 	event.preventDefault();
 
@@ -192,12 +204,13 @@ document.addEventListener('click', async (event) => {
 	const results = document.querySelector('[data-ticket-results]');
 
 	if (!form || !results) {
-		window.location.href = link.href;
+		window.location.assign(destination.href);
 		return;
 	}
 
 	try {
-		const response = await fetch(link.href, {
+		const response = await fetch(destination, {
+			mode: 'same-origin',
 			headers: { 'X-Requested-With': 'XMLHttpRequest' },
 		});
 
@@ -216,9 +229,9 @@ document.addEventListener('click', async (event) => {
 		form.replaceWith(nextForm);
 		results.replaceWith(nextResults);
 		window.Alpine?.initTree(nextForm);
-		window.history.pushState({}, '', link.href);
+		window.history.pushState({}, '', destination.href);
 	} catch {
-		window.location.href = link.href;
+		window.location.assign(destination.href);
 	}
 });
 

@@ -8,7 +8,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-COPY . .
+COPY vite.config.js postcss.config.js tailwind.config.js ./
+COPY resources/ resources/
+COPY app/ app/
 RUN npm run build
 
 
@@ -18,7 +20,7 @@ RUN npm run build
 FROM php:8.2-apache
 
 # Install system dependencies and PHP extensions
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     unzip \
     libzip-dev \
@@ -49,7 +51,9 @@ WORKDIR /var/www/html
 COPY . .
 
 # Install PHP dependencies
-RUN composer install \
+RUN mkdir -p bootstrap/cache storage/app/private storage/app/public storage/framework/cache/data \
+    storage/framework/sessions storage/framework/views storage/logs \
+    && composer install \
     --no-dev \
     --optimize-autoloader \
     --no-interaction

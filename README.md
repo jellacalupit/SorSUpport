@@ -93,7 +93,7 @@ php artisan serve            # http://localhost:8000
 
 **MySQL must be running before you start the app.** Logins are stored in the database, so login fails while MySQL is off.
 
-For a production deployment, set `APP_ENV=production`, set `APP_URL` to the public HTTPS origin, and set `TRUSTED_PROXIES` to the ingress proxy IPs or CIDRs if TLS terminates upstream. Use a dedicated database login. Remove any existing `public/storage` symlink or junction during an in-place upgrade, keeping its target and all uploads. Serve only the `public` directory.
+For production, set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` to the public HTTPS origin, `SESSION_SECURE_COOKIE=true`, and a stable Laravel `APP_KEY`. Use a dedicated database login and supply `DB_URL` or the individual `DB_*` connection variables. Set secrets in Railway service variables. Keep them out of Vite variables and Docker build arguments. Serve only the `public` directory. Remove any existing `public/storage` symlink or junction during an in-place upgrade, keeping its target and all uploads.
 
 Set `SDS_ADMIN_EMAIL` to the controlled administrator mailbox before seeding. The seeder creates one SDS admin account with the Staff ID `12345` (see [database/seeders/SdsAdminSeeder.php](database/seeders/SdsAdminSeeder.php)). Use the Forgot password link on the login page to set the seeded administrator password. Colleges, offices, categories and other accounts are then set up from the admin pages.
 
@@ -116,7 +116,7 @@ Besides the usual Laravel settings, `.env` takes:
 
 | Setting | Purpose |
 |---|---|
-| `MAIL_MAILER=brevo`, `BREVO_API_KEY` | Sends email through Brevo. Use `MAIL_MAILER=log` to write emails to the log instead. |
+| `MAIL_MAILER=brevo`, `BREVO_API_KEY` | Sends email through Brevo. Reserve `MAIL_MAILER=log` for local development because email logs can contain verification and password-reset links. |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Sender shown on every email. |
 | `MAIL_LOGO_URL` | Public HTTPS image used inside all emails, independent of local `APP_URL`. Defaults to the logo on the SorSUpport Railway site. |
 | `TICKET_SUBMISSIONS_PER_HOUR` | Tickets one student may submit in an hour (default 5). |
@@ -140,12 +140,12 @@ php artisan test                      # run the automated tests
 
 The app is deployed on Railway from the `main` branch using the [Dockerfile](Dockerfile). On every start, [docker/start.sh](docker/start.sh):
 
-1. links the private attachment folder inside the persistent uploads volume,
+1. creates the private attachment folder inside the persistent uploads volume,
 2. runs the database migrations,
 3. starts the queue worker and the scheduler that send emails and reminders,
 4. checks that the mail service can be reached and reports the result in the deployment log.
 
-Seeders do not run on deploy.
+Seeders do not run on deploy. Railway's public edge supplies the HTTPS scheme to Apache. Keep direct ingress to Apache restricted to trusted services and keep the attachment volume mounted at `/var/www/html/storage/app/public`.
 
 ## Project structure
 
