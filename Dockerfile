@@ -94,5 +94,6 @@ RUN printf '%s\n' 'ServerTokens Prod' 'ServerSignature Off' > /etc/apache2/conf-
 
 EXPOSE 8080
 
-USER www-data
+# The Apache base image assigns www-data UID and GID 33.
+USER 33:33
 CMD ["bash", "docker/start.sh"]

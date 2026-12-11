@@ -1,0 +1,62 @@
+name: Tests and Codacy coverage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.2"
+          extensions: gd, mbstring, intl, pdo_sqlite, sqlite3, zip
+          coverage: pcov
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Prepare the test application
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          npm run build
+
+      - name: Run JavaScript tests
+        run: node --test tests/*.test.mjs
+
+      - name: Run PHP tests and generate coverage
+        run: vendor/bin/phpunit --coverage-clover "$RUNNER_TEMP/clover.xml"
+
+      - name: Upload coverage to Codacy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+        run: |
+          if [ -z "$CODACY_PROJECT_TOKEN" ]; then
+            echo 'Codacy coverage upload skipped because CODACY_PROJECT_TOKEN is missing.'
+            exit 0
+          fi
+
+          reporter="$RUNNER_TEMP/codacy-coverage-reporter"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$reporter" \
+            https://github.com/codacy/codacy-coverage-reporter/releases/download/14.1.4/codacy-coverage-reporter-linux
+          printf '%s  %s\n' b3f557fe5217308df9fc0829bbca4ce211d3f62daef0a5203a9768b63ca1b70f "$reporter" | sha256sum --check
+          chmod +x "$reporter"
+          "$reporter" report --commit-uuid "$GITHUB_SHA" --coverage-reports "$RUNNER_TEMP/clover.xml"

@@ -16,12 +16,12 @@ class EnsureUserRole
         $user = $request->user();
 
         // User is not logged in
-        if (!$user) {
+        if ($user === null) {
             abort(403, 'Unauthorized.');
         }
 
         // User does not have the required role
-        if (!in_array($user->role, $roles)) {
+        if (!in_array($user->role, $roles, true)) {
             abort(403, 'You do not have permission to access this page.');
         }
 
