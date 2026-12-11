@@ -75,15 +75,15 @@ class TicketUnreadService
 
     public function changeActionsFor(User $user): ?array
     {
-        if ($user->isStudent()) {
+        if ($user->isStudent() === true) {
             return self::STUDENT_CHANGE_ACTIONS;
         }
 
-        if ($user->isRecipient()) {
+        if ($user->isRecipient() === true) {
             return self::RECIPIENT_CHANGE_ACTIONS;
         }
 
-        if ($user->isSdsAdmin()) {
+        if ($user->isSdsAdmin() === true) {
             return self::ADMIN_CHANGE_ACTIONS;
         }
 
@@ -118,11 +118,11 @@ class TicketUnreadService
 
     public function unreadCountForTicket(User $user, ?Ticket $ticket): int
     {
-        if (! $ticket) {
+        if ($ticket === null) {
             return 0;
         }
 
-        $logs = $ticket->relationLoaded('auditLogs')
+        $logs = $ticket->relationLoaded('auditLogs') === true
             ? $ticket->auditLogs
             : $ticket->auditLogs()->get();
 
@@ -133,12 +133,12 @@ class TicketUnreadService
     {
         $lastReadAt = $this->lastReadAt($user, $complaintId);
 
-        if (! $lastReadAt && $this->isExplicitlyRead($user, $complaintId)) {
+        if (empty($lastReadAt) === true && $this->isExplicitlyRead($user, $complaintId) === true) {
             return 0;
         }
 
         $actions = $this->changeActionsFor($user);
-        $lastReadTimestamp = $lastReadAt ? Carbon::parse($lastReadAt) : null;
+        $lastReadTimestamp = empty($lastReadAt) === true ? null : Carbon::parse($lastReadAt);
 
         return $logs
             ->when($actions !== null, fn (Collection $items) => $items->whereIn('action', $actions))
@@ -147,7 +147,7 @@ class TicketUnreadService
                     return false;
                 }
 
-                if (! $lastReadTimestamp) {
+                if ($lastReadTimestamp === null) {
                     return true;
                 }
 
@@ -158,19 +158,19 @@ class TicketUnreadService
 
     public function isNotificationRead(User $user, array $notification): bool
     {
-        $readIds = $user->isStudent()
+        $readIds = $user->isStudent() === true
             ? ($user->student_notification_read_ids ?? [])
             : ($user->recipient_notification_read_ids ?? []);
 
-        if (in_array($notification['id'], $readIds, true)) {
+        if (in_array($notification['id'], $readIds, true) === true) {
             return true;
         }
 
-        $deletedIds = $user->isStudent()
+        $deletedIds = $user->isStudent() === true
             ? ($user->student_notification_deleted_ids ?? [])
             : ($user->recipient_notification_deleted_ids ?? []);
 
-        if (in_array($notification['id'], $deletedIds, true)) {
+        if (in_array($notification['id'], $deletedIds, true) === true) {
             return true;
         }
 
@@ -180,23 +180,23 @@ class TicketUnreadService
 
         $complaintId = (string) ($notification['complaint_id'] ?? '');
 
-        if (str_starts_with((string) $notification['id'], 'complaint-')) {
+        if (str_starts_with((string) $notification['id'], 'complaint-') === true) {
             return true;
         }
 
         $lastReadAt = $this->lastReadAt($user, $complaintId);
 
-        if (! $lastReadAt && $this->isExplicitlyRead($user, $complaintId)) {
+        if (empty($lastReadAt) === true && $this->isExplicitlyRead($user, $complaintId) === true) {
             return true;
         }
 
-        if (! $lastReadAt) {
+        if (empty($lastReadAt) === true) {
             return false;
         }
 
         $at = $notification['at'] ?? null;
 
-        if (! $at) {
+        if (empty($at) === true) {
             return false;
         }
 
@@ -231,14 +231,14 @@ class TicketUnreadService
         $payload = [];
         $now = now()->toDateTimeString();
 
-        if ($ticketReadKey) {
+        if ($ticketReadKey !== null) {
             $payload[$ticketReadKey] = array_values(array_unique([
                 ...array_map('strval', $user->{$ticketReadKey} ?? []),
                 ...$complaintIds,
             ]));
         }
 
-        if ($lastReadKey) {
+        if ($lastReadKey !== null) {
             $lastReadMap = $user->{$lastReadKey} ?? [];
             foreach ($complaintIds as $complaintId) {
                 $lastReadMap[$complaintId] = $now;
@@ -246,7 +246,7 @@ class TicketUnreadService
             $payload[$lastReadKey] = $lastReadMap;
         }
 
-        if ($notificationReadKey) {
+        if ($notificationReadKey !== null) {
             $payload[$notificationReadKey] = array_values(array_unique([
                 ...($user->{$notificationReadKey} ?? []),
                 ...$notificationIds,
@@ -260,7 +260,7 @@ class TicketUnreadService
 
     public function notificationIdsForTicket(User $user, Ticket $ticket): array
     {
-        $logs = $ticket->relationLoaded('auditLogs')
+        $logs = $ticket->relationLoaded('auditLogs') === true
             ? $ticket->auditLogs
             : $ticket->auditLogs()->get();
         $actions = $this->changeActionsFor($user);

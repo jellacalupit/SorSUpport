@@ -68,7 +68,7 @@ class TicketReminderService
     public function saveSettings(array $settings): void
     {
         foreach (self::SETTINGS as $key) {
-            if (array_key_exists($key, $settings)) {
+            if (array_key_exists($key, $settings) === true) {
                 SystemSetting::put(
                     "reminders.{$key}",
                     in_array($key, ['enabled', 'generic_referral_enabled'], true)
@@ -87,7 +87,7 @@ class TicketReminderService
     {
         $settings = $this->settings();
 
-        if (! $settings['enabled']) {
+        if ($settings['enabled'] === false) {
             return 0;
         }
 
@@ -98,14 +98,14 @@ class TicketReminderService
             ->with(['complaint.category', 'complaint.student.user', 'currentHandler', 'assignee', 'auditLogs'])
             ->each(function (Ticket $ticket) use (&$reminded, $settings): void {
                 if ($ticket->status === Ticket::STATUS_NEEDS_CLARIFICATION) {
-                    if ($this->queueClarificationReminders($ticket, $settings['clarification_days'])) {
+                    if ($this->queueClarificationReminders($ticket, $settings['clarification_days']) === true) {
                         $reminded++;
                     }
 
                     return;
                 }
 
-                if (! $this->isDue($ticket, $settings)) {
+                if ($this->isDue($ticket, $settings) === false) {
                     return;
                 }
 
@@ -118,7 +118,7 @@ class TicketReminderService
                     'status' => EmailNotification::STATUS_PENDING,
                 ]));
 
-                if ($people->isNotEmpty()) {
+                if ($people->isNotEmpty() === true) {
                     $reminded++;
                 }
             });
@@ -129,14 +129,14 @@ class TicketReminderService
     protected function queueClarificationReminders(Ticket $ticket, int $days): bool
     {
         $waitStartedAt = $this->clarificationWaitStartedAt($ticket);
-        if (! $waitStartedAt) {
+        if ($waitStartedAt === null) {
             return false;
         }
 
         $student = $ticket->complaint?->student?->user;
         $queued = false;
 
-        if ($student && filled($student->email) && $this->clarificationReminderDue($ticket, $waitStartedAt, $days)) {
+        if ($student !== null && filled($student->email) === true && $this->clarificationReminderDue($ticket, $waitStartedAt, $days) === true) {
             EmailNotification::create([
                 'ticket_id' => $ticket->id,
                 'recipient_email' => $student->email,
@@ -146,7 +146,7 @@ class TicketReminderService
             $queued = true;
         }
 
-        if ($this->clarificationNoResponseDue($ticket, $waitStartedAt, $days)) {
+        if ($this->clarificationNoResponseDue($ticket, $waitStartedAt, $days) === true) {
             $admins = User::query()
                 ->where('role', User::ROLE_SDS_ADMIN)
                 ->where('is_active', true)
@@ -172,11 +172,11 @@ class TicketReminderService
         $lastAction = $ticket->lastActionAt();
         $clarificationRequestedAt = $ticket->clarification_requested_at;
 
-        if (! $clarificationRequestedAt) {
+        if ($clarificationRequestedAt === null) {
             return $lastAction;
         }
 
-        return ! $lastAction || $clarificationRequestedAt->greaterThan($lastAction)
+        return $lastAction === null || $clarificationRequestedAt->greaterThan($lastAction) === true
             ? $clarificationRequestedAt
             : $lastAction;
     }
@@ -211,7 +211,7 @@ class TicketReminderService
             ->where('type', $type)
             ->max('created_at');
 
-        return $latest ? Carbon::parse($latest) : null;
+        return empty($latest) === true ? null : Carbon::parse($latest);
     }
 
     /**
@@ -222,19 +222,19 @@ class TicketReminderService
     {
         $settings ??= $this->settings();
 
-        if ($ticket->isForwardedInformational()) {
+        if ($ticket->isForwardedInformational() === true) {
             return null;
         }
 
         return match ($ticket->status) {
-            Ticket::STATUS_SUBMITTED => $ticket->complaint?->isSensitive()
+            Ticket::STATUS_SUBMITTED => $ticket->complaint?->isSensitive() === true
                 ? $settings['sensitive_unreviewed_days']
                 : $settings['unreviewed_days'],
             Ticket::STATUS_ASSIGNED => $settings['unacknowledged_days'],
             Ticket::STATUS_IN_PROGRESS, Ticket::STATUS_ESCALATED => $settings['idle_days'],
-            Ticket::STATUS_REFERRED => $ticket->is_codi_referral
+            Ticket::STATUS_REFERRED => $ticket->is_codi_referral === true
                 ? $settings['referral_days']
-                : ($settings['generic_referral_enabled'] ? $settings['generic_referral_days'] : null),
+                : ((bool) $settings['generic_referral_enabled'] === true ? $settings['generic_referral_days'] : null),
             default => null,
         };
     }
@@ -248,7 +248,7 @@ class TicketReminderService
         $days = $this->allowedDays($ticket, $settings);
         $lastAction = $ticket->lastActionAt();
 
-        if ($days === null || ! $lastAction || self::workingDaysBetween($lastAction, now()) < $days) {
+        if ($days === null || $lastAction === null || self::workingDaysBetween($lastAction, now()) < $days) {
             return false;
         }
 
@@ -268,7 +268,7 @@ class TicketReminderService
     {
         $deadline = $ticket->furtherActionDeadline();
 
-        if (! $deadline || now()->lessThanOrEqualTo($deadline)) {
+        if ($deadline === null || now()->lessThanOrEqualTo($deadline) === true) {
             return false;
         }
 
@@ -284,7 +284,7 @@ class TicketReminderService
     {
         $lastAction = $ticket->lastActionAt();
 
-        return $lastAction ? (int) floor(self::workingDaysBetween($lastAction, now())) : 0;
+        return $lastAction !== null ? (int) floor(self::workingDaysBetween($lastAction, now())) : 0;
     }
 
     /**
@@ -297,9 +297,9 @@ class TicketReminderService
     public function peopleToRemind(Ticket $ticket): Collection
     {
         $forSdsOffice = in_array($ticket->status, [Ticket::STATUS_SUBMITTED, Ticket::STATUS_REFERRED, Ticket::STATUS_RESOLVED], true);
-        $handler = $forSdsOffice ? null : ($ticket->currentHandler ?? $ticket->assignee);
+        $handler = $forSdsOffice === true ? null : ($ticket->currentHandler ?? $ticket->assignee);
 
-        $people = $handler && $handler->is_active
+        $people = $handler !== null && $handler->is_active === true
             ? collect([$handler])
             : User::query()->where('role', User::ROLE_SDS_ADMIN)->where('is_active', true)->get();
 
@@ -315,7 +315,7 @@ class TicketReminderService
         $from = $from->copy()->setTimezone($timezone);
         $to = $to->copy()->setTimezone($timezone);
 
-        if (! $from->lessThan($to)) {
+        if ($from->greaterThanOrEqualTo($to) === true) {
             return 0;
         }
 
@@ -328,11 +328,11 @@ class TicketReminderService
         $seconds = 0;
         $cursor = $from->copy();
 
-        while ($cursor->lessThan($to)) {
+        while ($cursor->lessThan($to) === true) {
             $nextDay = $cursor->copy()->startOfDay()->addDay();
-            $segmentEnd = $nextDay->lessThan($to) ? $nextDay : $to;
+            $segmentEnd = $nextDay->lessThan($to) === true ? $nextDay : $to;
 
-            if (self::dateIsWorking($cursor, $overrides->get($cursor->toDateString()))) {
+            if (self::dateIsWorking($cursor, $overrides->get($cursor->toDateString())) === true) {
                 $seconds += $cursor->diffInSeconds($segmentEnd);
             }
 
@@ -365,6 +365,6 @@ class TicketReminderService
             ->where('type', EmailNotification::TYPE_WAITING_REMINDER)
             ->max('created_at');
 
-        return $latest ? Carbon::parse($latest) : null;
+        return empty($latest) === true ? null : Carbon::parse($latest);
     }
 }

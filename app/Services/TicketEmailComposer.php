@@ -28,7 +28,7 @@ class TicketEmailComposer
         $ticket = $notification->ticket;
         $reader = User::query()->where('email', $notification->recipient_email)->first();
         $audience = $this->audience($reader, $ticket);
-        $reference = $ticket?->complaint?->reference_number ?? ($ticket ? 'Ticket #' . $ticket->id : 'your ticket');
+        $reference = $ticket?->complaint?->reference_number ?? ($ticket !== null ? 'Ticket #' . $ticket->id : 'your ticket');
 
         [$subject, $heading, $lines] = $this->message($notification->type, $audience, $ticket, $reference);
 
@@ -36,8 +36,8 @@ class TicketEmailComposer
             'subject' => $subject,
             'heading' => $heading,
             'lines' => $lines,
-            'details' => $ticket ? $this->details($ticket, $audience, $notification->type) : [],
-            'actionUrl' => $ticket ? $this->ticketUrl($ticket, $audience) : null,
+            'details' => $ticket !== null ? $this->details($ticket, $audience, $notification->type) : [],
+            'actionUrl' => $ticket !== null ? $this->ticketUrl($ticket, $audience) : null,
             'actionLabel' => 'Open Ticket',
             'body' => implode(' ', $lines),
         ];
@@ -45,11 +45,11 @@ class TicketEmailComposer
 
     protected function audience(?User $reader, ?Ticket $ticket): string
     {
-        if ($reader?->isSdsAdmin()) {
+        if ($reader?->isSdsAdmin() === true) {
             return self::AUDIENCE_ADMIN;
         }
 
-        if ($reader?->isRecipient()) {
+        if ($reader?->isRecipient() === true) {
             return self::AUDIENCE_RECIPIENT;
         }
 
@@ -62,7 +62,8 @@ class TicketEmailComposer
     protected function message(string $type, string $audience, ?Ticket $ticket, string $reference): array
     {
         $isStudent = $audience === self::AUDIENCE_STUDENT;
-        $handler = $ticket ? $this->handlerName($ticket) : 'the assigned office';
+        $handler = $ticket !== null ? $this->handlerName($ticket) : 'the assigned office';
+        $referral = $ticket?->referred_to;
         $days = Ticket::furtherActionDays();
 
         return match ($type) {
@@ -71,7 +72,7 @@ class TicketEmailComposer
                 'Your ticket was submitted',
                 array_values(array_filter([
                     'Thank you for raising your concern. The Student Development Services (SDS) Office will review it and send it to the office that can act on it.',
-                    $ticket?->complaint?->is_anonymous ? 'You chose to hide your identity. Your name and student ID are not shown to anyone handling the ticket.' : null,
+                    $ticket?->complaint?->is_anonymous === true ? 'You chose to hide your identity. Your name and student ID are not shown to anyone handling the ticket.' : null,
                     'You will receive an email at every step, and you can follow the ticket in SorSUpport at any time.',
                 ])),
             ],
@@ -143,11 +144,11 @@ class TicketEmailComposer
             },
 
             EmailNotification::TYPE_REFERRED => [
-                $isStudent ? "Your ticket {$reference} was referred" : "Ticket {$reference} was referred",
-                $isStudent ? 'Your ticket was referred to a committee' : 'The ticket was referred to a committee',
+                $isStudent === true ? "Your ticket {$reference} was referred" : "Ticket {$reference} was referred",
+                $isStudent === true ? 'Your ticket was referred to a committee' : 'The ticket was referred to a committee',
                 [
-                    'The ticket was sent outside Bulan Campus to ' . ($ticket?->referred_to ?: 'an external committee') . ' for further investigation or decision. SorSUpport records the referral but does not conduct that external process.',
-                    $isStudent
+                    'The ticket was sent outside Bulan Campus to ' . (empty($referral) === true ? 'an external committee' : $referral) . ' for further investigation or decision. SorSUpport records the referral but does not conduct that external process.',
+                    $isStudent === true
                         ? 'This can take time. The SDS Office will record the outcome on your ticket and you will be notified when it does.'
                         : 'The SDS Office will record the outcome on the ticket once it is decided.',
                 ],
@@ -200,7 +201,7 @@ class TicketEmailComposer
                 'A ticket was returned to SDS',
                 array_values(array_filter([
                     'A recipient returned a ticket to the SDS Office for review.',
-                    $ticket?->complaint?->isSensitive() ? 'Concern: Confidential concern.' : null,
+                    $ticket?->complaint?->isSensitive() === true ? 'Concern: Confidential concern.' : null,
                     'Please open SorSUpport to see the ticket.',
                 ])),
             ],
@@ -219,8 +220,8 @@ class TicketEmailComposer
                 'Your ticket is closed',
                 array_values(array_filter([
                     'Your ticket has been closed by the SDS Office.',
-                    ($ticket?->referred_at || filled($ticket?->referred_to)) ? 'Closing this SorSUpport ticket does not necessarily stop or close the external investigation or proceeding.' : null,
-                    $ticket?->canBeRated() ? 'Please take a moment to rate how your concern was handled. Your feedback helps the university improve.' : null,
+                    ($ticket?->referred_at !== null || filled($ticket?->referred_to) === true) ? 'Closing this SorSUpport ticket does not necessarily stop or close the external investigation or proceeding.' : null,
+                    $ticket?->canBeRated() === true ? 'Please take a moment to rate how your concern was handled. Your feedback helps the university improve.' : null,
                 ])),
             ],
 
@@ -261,8 +262,9 @@ class TicketEmailComposer
      */
     protected function waitingReminderMessage(?Ticket $ticket, string $reference): array
     {
-        $waited = $ticket ? app(TicketReminderService::class)->workingDaysWaited($ticket) : 0;
+        $waited = $ticket !== null ? app(TicketReminderService::class)->workingDaysWaited($ticket) : 0;
         $days = $waited . ' working ' . Str::plural('day', $waited);
+        $referral = $ticket?->referred_to;
 
         return match ($ticket?->status) {
             Ticket::STATUS_SUBMITTED => [
@@ -270,8 +272,8 @@ class TicketEmailComposer
                 "A ticket has waited {$days} for review",
                 array_values(array_filter([
                     "This ticket has not been classified or assigned for {$days}. The student is waiting to hear that their concern is being looked at.",
-                    $ticket?->complaint?->isSensitive()
-                    ? 'Internal SDS follow-up reminder informed by the CODI 24-hour notice timeline (Handbook p. 58). It is adjustable and is not an official committee deadline or a measure of committee compliance.'
+                    $ticket?->complaint?->isSensitive() === true
+                        ? 'Internal SDS follow-up reminder informed by the CODI 24-hour notice timeline (Handbook p. 58). It is adjustable and is not an official committee deadline or a measure of committee compliance.'
                         : null,
                     'Please review it: assign it to the office that should handle it, handle it directly, refer it to the proper committee, or ask the student for more details.',
                 ])),
@@ -280,7 +282,7 @@ class TicketEmailComposer
                 "Follow up: no outcome recorded for {$reference} after {$days}",
                 "A referred ticket has waited {$days} for its outcome",
                 [
-                    'This ticket was referred to ' . ($ticket?->referred_to ?: 'a committee') . " and no outcome has been recorded for {$days}. " . ($ticket?->is_codi_referral
+                    'This ticket was referred to ' . (empty($referral) === true ? 'a committee' : $referral) . " and no outcome has been recorded for {$days}. " . ($ticket?->is_codi_referral === true
                         ? 'Internal SDS follow-up reminder informed by the CODI 10-working-day period (pp. 57 to 58). It applies only to CODI referrals and is not an official committee deadline or a measure of committee compliance.'
                         : 'Internal SDS follow-up reminder. It is not an official committee deadline or a measure of committee compliance.'),
                     'Please follow up with the committee, and record the outcome on the ticket once it is decided so the student is informed.',
@@ -339,7 +341,7 @@ class TicketEmailComposer
                 'Your ticket was resolved',
                 [
                     'A resolution was recorded on your ticket. Please open it and read the resolution in the conversation.',
-                    'If you are satisfied, accept the resolution to close the ticket. If the concern is not settled, you may request further action' . ($deadline ? " until {$deadline}" : " within {$days} days") . '.',
+                    'If you are satisfied, accept the resolution to close the ticket. If the concern is not settled, you may request further action' . ($deadline !== null ? " until {$deadline}" : " within {$days} days") . '.',
                 ],
             ],
             default => [
@@ -367,7 +369,7 @@ class TicketEmailComposer
         if (in_array($type, [
             EmailNotification::TYPE_CLARIFICATION_REMINDER,
             EmailNotification::TYPE_CLARIFICATION_NO_RESPONSE,
-        ], true)) {
+        ], true) === true) {
             return [
                 'Ticket' => (string) ($complaint?->reference_number ?? '#' . $ticket->id),
                 'Subject' => (string) ($complaint?->public_subject ?? 'Untitled'),
@@ -381,24 +383,24 @@ class TicketEmailComposer
             'Status' => $ticket->status_label,
         ];
 
-        if ($ticket->isActive()) {
+        if ($ticket->isActive() === true) {
             $details['Handled by'] = $this->handlerName($ticket);
         }
 
-        if ($ticket->status === Ticket::STATUS_REFERRED && $ticket->referred_to) {
+        if ($ticket->status === Ticket::STATUS_REFERRED && empty($ticket->referred_to) === false) {
             $details['Referred to'] = $ticket->referred_to;
         }
 
-        if (in_array($ticket->status, [Ticket::STATUS_RESOLVED, Ticket::STATUS_CLOSED], true) && $ticket->resolution_label) {
+        if (in_array($ticket->status, [Ticket::STATUS_RESOLVED, Ticket::STATUS_CLOSED], true) === true && empty($ticket->resolution_label) === false) {
             $details['Resolution'] = $ticket->resolution_label;
         }
 
-        if ($ticket->status === Ticket::STATUS_CLOSED && $ticket->closure_label) {
+        if ($ticket->status === Ticket::STATUS_CLOSED && empty($ticket->closure_label) === false) {
             $details['Reason for closing'] = $ticket->closure_label;
         }
 
         // Only the student is told the explanation by email; staff read it on the ticket.
-        if ($isStudent && $ticket->status === Ticket::STATUS_CLOSED && filled($ticket->closure_reason) && $ticket->closure_type !== Ticket::CLOSURE_WITHDRAWN) {
+        if ($isStudent === true && $ticket->status === Ticket::STATUS_CLOSED && filled($ticket->closure_reason) === true && $ticket->closure_type !== Ticket::CLOSURE_WITHDRAWN) {
             $details['Explanation'] = (string) $ticket->closure_reason;
         }
 
@@ -409,22 +411,22 @@ class TicketEmailComposer
     {
         $handler = $ticket->currentHandler ?? $ticket->assignee;
 
-        if (! $handler) {
+        if ($handler === null) {
             return 'the SDS Office';
         }
 
-        if ($handler->isSdsAdmin()) {
+        if ($handler->isSdsAdmin() === true) {
             return 'the SDS Office';
         }
 
         $office = $handler->recipient?->unit;
 
-        return $office ? "{$handler->display_name} ({$office})" : $handler->display_name;
+        return empty($office) === false ? "{$handler->display_name} ({$office})" : $handler->display_name;
     }
 
     protected function ticketUrl(Ticket $ticket, string $audience): ?string
     {
-        if (! $ticket->complaint) {
+        if ($ticket->complaint === null) {
             return null;
         }
 
