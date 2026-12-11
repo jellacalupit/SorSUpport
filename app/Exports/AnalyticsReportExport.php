@@ -22,7 +22,7 @@ class AnalyticsReportExport extends DefaultValueBinder implements FromArray, Wit
 
     public function bindValue(Cell $cell, $value): bool
     {
-        if (is_string($value) && str_starts_with($value, '=')) {
+        if (is_string($value) === true && str_starts_with($value, '=') === true) {
             $cell->setValueExplicit($value, DataType::TYPE_STRING);
 
             return true;
@@ -54,8 +54,8 @@ class AnalyticsReportExport extends DefaultValueBinder implements FromArray, Wit
         }
         $rows[] = ['Active handling median (days)', $overview['median_days'] ?? '—'];
         $rows[] = ['Active handling average (days)', $overview['average_days'] ?? '—'];
-        $rows[] = ['Escalation rate', ($needsAction ? round($escalated / $needsAction * 100, 1) : 0) . '%'];
-        $rows[] = ['Satisfaction', $satisfaction['count'] ? ($satisfaction['average'] . ' / 5') : 'No ratings'];
+        $rows[] = ['Escalation rate', ($needsAction > 0 ? round($escalated / $needsAction * 100, 1) : 0) . '%'];
+        $rows[] = ['Satisfaction', $satisfaction['count'] > 0 ? ($satisfaction['average'] . ' / 5') : 'No ratings'];
 
         $monthly = $this->reportData['monthly_ticket_volumes'] ?? [];
         $rows[] = [];
@@ -108,7 +108,7 @@ class AnalyticsReportExport extends DefaultValueBinder implements FromArray, Wit
         }
         $rows[] = ['Escalation and Follow-up'];
         $rows[] = ['Measure', 'Value'];
-        $rows[] = ['Escalation rate', ($needsAction ? round($escalated / $needsAction * 100, 1) : 0) . '%'];
+        $rows[] = ['Escalation rate', ($needsAction > 0 ? round($escalated / $needsAction * 100, 1) : 0) . '%'];
         foreach (['escalation' => 'Student escalation requests', 'update' => 'Student update requests'] as $key => $label) {
             $request = $performance['student_requests'][$key] ?? [];
             $rows[] = [$label, ($request['count'] ?? 0) . ' (' . ($request['followed_by_sds_action'] ?? 0) . ' followed by SDS)'];
@@ -155,7 +155,7 @@ class AnalyticsReportExport extends DefaultValueBinder implements FromArray, Wit
             foreach ($breakdowns[$key] ?? [] as $label => $count) {
                 $rows[] = [$label, $count];
             }
-            if (in_array($key, ['colleges', 'programs', 'year_levels'], true)) {
+        if (in_array($key, ['colleges', 'programs', 'year_levels'], true) === true) {
                 $rows[] = ['Sensitive categories (not broken down)', $breakdowns['sensitive_not_broken_down'] ?? 0];
             }
         }
