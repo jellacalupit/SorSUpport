@@ -60,7 +60,7 @@ class AnalyticsController extends Controller
         $filters['year'] = (int) ($request->input('year', $request->input('filter_year', now()->year)));
         $filters['filter_year'] = $filters['year'];
 
-        if (! $request->filled('start_date') && ! $request->filled('end_date')) {
+        if ($request->filled('start_date') === false && $request->filled('end_date') === false) {
             $period = $filters['period'];
             $year = $filters['year'];
 
@@ -81,7 +81,7 @@ class AnalyticsController extends Controller
                 $end = null;
             }
 
-            if ($start && $end) {
+            if ($start !== null && $end !== null) {
                 $filters['start_date'] = $start->toDateString();
                 $filters['end_date'] = $end->toDateString();
             }
@@ -106,10 +106,18 @@ class AnalyticsController extends Controller
                     ? strnatcasecmp($left[$staffSort], $right[$staffSort])
                     : ($left[$staffSort] ?? -1) <=> ($right[$staffSort] ?? -1);
 
-                return ($staffDirection === 'asc' ? $comparison : -$comparison)
-                    ?: $right['open_tickets'] <=> $left['open_tickets']
-                    ?: strcmp($left['name'], $right['name'])
-                    ?: $left['user_id'] <=> $right['user_id'];
+                if ($comparison !== 0) {
+                    return $staffDirection === 'asc' ? $comparison : -$comparison;
+                }
+
+                $openTicketOrder = $right['open_tickets'] <=> $left['open_tickets'];
+                if ($openTicketOrder !== 0) {
+                    return $openTicketOrder;
+                }
+
+                $nameOrder = strcmp($left['name'], $right['name']);
+
+                return $nameOrder !== 0 ? $nameOrder : $left['user_id'] <=> $right['user_id'];
             })->values();
         $staffPage = min((int) ($staffOptions['staff_page'] ?? 1), max(1, (int) ceil($allStaffRows->count() / 10)));
         $staffRows = new LengthAwarePaginator($allStaffRows->forPage($staffPage, 10)->values(), $allStaffRows->count(), 10, $staffPage, [
@@ -202,7 +210,7 @@ class AnalyticsController extends Controller
         $filters['year'] = $year;
         $filters['filter_year'] = $year;
 
-        if (! $request->filled('start_date') && ! $request->filled('end_date') && $period !== 'all_time') {
+        if ($request->filled('start_date') === false && $request->filled('end_date') === false && $period !== 'all_time') {
             if ($period === 'this_month') {
                 $start = now()->setYear($year)->startOfMonth();
                 $end = now()->setYear($year)->endOfMonth();
@@ -230,10 +238,10 @@ class AnalyticsController extends Controller
     protected function keepEnabledStatusFilter(array $filters): array
     {
         $classification = $filters['classification'] ?? null;
-        if (! in_array($classification, [\App\Models\Ticket::CLASSIFICATION_NEEDS_RESOLUTION, 'unclassified'], true)
+        if (in_array($classification, [\App\Models\Ticket::CLASSIFICATION_NEEDS_RESOLUTION, 'unclassified'], true) === false
             || ($classification === 'unclassified'
-                && filled($filters['status'] ?? null)
-                && ! in_array($filters['status'], \App\Models\Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true))) {
+                && filled($filters['status'] ?? null) === true
+                && in_array($filters['status'], \App\Models\Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true) === false)) {
             unset($filters['status']);
         }
 
