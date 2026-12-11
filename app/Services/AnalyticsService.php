@@ -95,11 +95,11 @@ class AnalyticsService
         $events = AuditLog::query()
             ->where('action', 'ticket_escalated');
 
-        if (isset($filters['start_date']) && filled($filters['start_date'])) {
+        if (filled($filters['start_date'] ?? null) === true) {
             $events->where('created_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
         }
 
-        if (isset($filters['end_date']) && filled($filters['end_date'])) {
+        if (filled($filters['end_date'] ?? null) === true) {
             $events->where('created_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
@@ -161,7 +161,7 @@ class AnalyticsService
                 ->where('status', $status)
                 ->where('classification', Ticket::CLASSIFICATION_NEEDS_RESOLUTION)
                 ->count();
-            if (in_array($status, Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true)) {
+            if (in_array($status, Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true) === true) {
                 $statusClassificationCounts[$status . ':unclassified'] = $tickets
                     ->where('status', $status)
                     ->filter(fn ($ticket) => blank($ticket->classification))
@@ -178,10 +178,10 @@ class AnalyticsService
         $recipientRows = $tickets
             ->map(function ($ticket) {
                 $handler = $ticket->assignee ?? $ticket->currentHandler;
-                if (! $handler) {
+                if ($handler === null) {
                     return null;
                 }
-                if (! in_array($handler->role, [User::ROLE_RECIPIENT, User::ROLE_SDS_ADMIN], true)) {
+                if (in_array($handler->role, [User::ROLE_RECIPIENT, User::ROLE_SDS_ADMIN], true) === false) {
                     return null;
                 }
 
@@ -201,17 +201,17 @@ class AnalyticsService
 
                 return [
                     'user_id' => $user->id,
-                    'name' => $user->table_name ?: 'Unassigned',
-                    'unit' => $user->recipient?->unit ?: 'Unassigned',
+                    'name' => $this->labelOrDefault($user->table_name, 'Unassigned'),
+                    'unit' => $this->labelOrDefault($user->recipient?->unit, 'Unassigned'),
                     'assigned' => $ticketGroup->count(),
                     'resolved' => $resolved->count(),
                     'escalated' => $ticketGroup->whereIn('id', $escalatedTicketIds)->count(),
-                    'average' => $durations->isNotEmpty() ? round($durations->avg(), 1) : 0,
+                    'average' => $durations->isEmpty() === true ? 0 : round($durations->avg(), 1),
                 ];
             })
             ->sortByDesc('assigned')
             ->values();
-        $classificationCounts = $tickets->groupBy(fn ($ticket) => $ticket->classification ?: 'unclassified')->map->count();
+        $classificationCounts = $tickets->groupBy(fn ($ticket) => $this->labelOrDefault($ticket->classification, 'unclassified'))->map->count();
         $identified = $tickets->filter(fn ($ticket) => ! $ticket->complaint?->is_anonymous)->count();
         $subjects = $tickets->groupBy(fn ($ticket) => $ticket->complaint?->public_subject ?? 'Untitled')->map->count()->sortDesc()->take(10);
         $openStatuses = [Ticket::STATUS_SUBMITTED, Ticket::STATUS_NEEDS_CLARIFICATION, Ticket::STATUS_ASSIGNED, Ticket::STATUS_IN_PROGRESS, Ticket::STATUS_ESCALATED, Ticket::STATUS_REFERRED];
@@ -224,7 +224,7 @@ class AnalyticsService
         $unitRows = $tickets
             ->groupBy(function ($ticket) {
                 $handler = $ticket->assignee ?? $ticket->currentHandler;
-                return $handler?->recipient?->unit ?: 'Unassigned';
+                return $this->labelOrDefault($handler?->recipient?->unit, 'Unassigned');
             })
             ->map(function ($group, $unit) use ($openStatuses, $timeEntries, $finishedStatuses) {
                 $resolvedGroup = $group
@@ -239,7 +239,7 @@ class AnalyticsService
                     'total' => $group->count(),
                     'open' => $group->whereIn('status', $openStatuses)->count(),
                     'resolved' => $resolvedGroup->count(),
-                    'average' => $durations->isNotEmpty() ? round($durations->avg(), 1) : 0,
+                    'average' => $durations->isNotEmpty() === true ? round($durations->avg(), 1) : 0,
                 ];
             })
             ->sortByDesc('total')
@@ -266,7 +266,7 @@ class AnalyticsService
                 ->mapWithKeys(fn ($name) => [$name => $resolutionTimes['categories'][$name]['average_days'] ?? 0])
                 ->when(isset($resolutionTimes['categories']['Uncategorized']), fn ($values) => $values->put('Uncategorized', $resolutionTimes['categories']['Uncategorized']['average_days'] ?? 0))
                 ->all(),
-            'escalations' => ['total' => $escalationEvents->count(), 'tickets' => $escalatedTicketIds->count(), 'once' => $escalatedOnce, 'repeated' => $escalatedRepeatedly, 'never' => $neverEscalated, 'rate' => $tickets->count() ? round($escalatedTicketIds->count() / $tickets->count() * 100) : 0, 'averageLevel' => $escalationsPerTicket->avg() ?: 0, 'byCategory' => $escalationEvents->groupBy(fn ($log) => $tickets->firstWhere('id', $log->ticket_id)?->complaint?->category?->name ?? 'Uncategorized')->map->count()->toArray()],
+            'escalations' => ['total' => $escalationEvents->count(), 'tickets' => $escalatedTicketIds->count(), 'once' => $escalatedOnce, 'repeated' => $escalatedRepeatedly, 'never' => $neverEscalated, 'rate' => $tickets->isNotEmpty() === true ? round($escalatedTicketIds->count() / $tickets->count() * 100) : 0, 'averageLevel' => $escalationsPerTicket->avg() ?? 0, 'byCategory' => $escalationEvents->groupBy(fn ($log) => $tickets->firstWhere('id', $log->ticket_id)?->complaint?->category?->name ?? 'Uncategorized')->map->count()->toArray()],
             'recipients' => $recipientRows, 'classification' => ['Needs Resolution' => $classificationCounts['needs_resolution'] ?? 0, 'Informational' => $classificationCounts['informational'] ?? 0, 'Invalid' => $classificationCounts['invalid'] ?? 0, 'Unclassified' => $classificationCounts['unclassified'] ?? 0], 'submission' => ['Identified' => $identified, 'Anonymous' => $tickets->count() - $identified],
             'subjects' => $subjects, 'insights' => $this->buildInsights($categoryCounts, $resolutionDays, $escalationEvents, $tickets, $identified),
             'openCount' => $openTickets->count(), 'units' => $unitRows,
@@ -290,14 +290,14 @@ class AnalyticsService
             ->values();
         $sensitiveNotBrokenDown = $tickets->count() - $studentAttributeTickets->count();
         $origin = fn (string $field) => $studentAttributeTickets
-            ->groupBy(fn ($ticket) => $ticket->complaint?->is_anonymous
+            ->groupBy(fn ($ticket) => $ticket->complaint?->is_anonymous === true
                 ? 'Not disclosed'
-                : ($ticket->complaint?->student?->{$field} ?: 'Not specified'))
+                : $this->labelOrDefault($ticket->complaint?->student?->{$field}, 'Not specified'))
             ->map->count()
             ->sortDesc()
             ->toArray();
         $identityOrigin = $studentAttributeTickets
-            ->groupBy(fn ($ticket) => $ticket->complaint?->is_anonymous ? 'Anonymous' : 'Identified')
+            ->groupBy(fn ($ticket) => $ticket->complaint?->is_anonymous === true ? 'Anonymous' : 'Identified')
             ->map->count()
             ->sortDesc()
             ->toArray();
@@ -332,7 +332,7 @@ class AnalyticsService
             ],
             'satisfaction' => [
                 'count' => $rated->count(),
-                'average' => $rated->isNotEmpty() ? round($rated->avg('satisfaction_rating'), 1) : null,
+                'average' => $rated->isEmpty() === true ? null : round($rated->avg('satisfaction_rating'), 1),
                 'distribution' => collect(range(5, 1))
                     ->mapWithKeys(fn ($rating) => [$rating => $rated->where('satisfaction_rating', $rating)->count()])
                     ->toArray(),
@@ -348,13 +348,18 @@ class AnalyticsService
         $data = [];
         $cursor = $start->copy();
         $step = $period === 'monthly' ? 'addMonth' : ($period === 'weekly' ? 'addWeek' : 'addDay');
-        while ($cursor->lte($end)) { $labels[] = $cursor->format($format); $data[] = $values[$cursor->format($format)] ?? 0; $cursor->{$step}(); }
+        while ($cursor->lte($end) === true) {
+            $label = $cursor->format($format);
+            $labels[] = $label;
+            $data[] = $values[$label] ?? 0;
+            $cursor->{$step}();
+        }
         return ['labels' => $labels, 'data' => $data];
     }
 
     protected function volumePeriod(array $filters): string
     {
-        if (filled($filters['start_date'] ?? null) && filled($filters['end_date'] ?? null)) {
+        if (filled($filters['start_date'] ?? null) === true && filled($filters['end_date'] ?? null) === true) {
             $days = Carbon::parse($filters['start_date'])->diffInDays(Carbon::parse($filters['end_date'])) + 1;
 
             return $days <= 31 ? 'daily' : ($days <= 180 ? 'weekly' : 'monthly');
@@ -383,7 +388,7 @@ class AnalyticsService
     protected function monthlyTicketVolumes(Collection $tickets, array $filters): array
     {
         $timezone = config('app.timezone');
-        $endMonth = filled($filters['end_date'] ?? null)
+        $endMonth = filled($filters['end_date'] ?? null) === true
             ? Carbon::parse($filters['end_date'], $timezone)->startOfMonth()
             : Carbon::now($timezone)->startOfMonth();
         $months = collect(range(0, 11))
@@ -394,9 +399,9 @@ class AnalyticsService
 
         foreach ($tickets as $ticket) {
             $submittedAt = $ticket->complaint?->created_at;
-            if ($submittedAt) {
+            if ($submittedAt !== null) {
                 $month = $submittedAt->copy()->setTimezone($timezone)->format('Y-m');
-                if ($values->has($month)) {
+                if ($values->has($month) === true) {
                     $monthCounts = $values->get($month);
                     if ($ticket->classification === Ticket::CLASSIFICATION_NEEDS_RESOLUTION) {
                         $monthCounts['submitted']++;
@@ -409,9 +414,9 @@ class AnalyticsService
                 }
             }
 
-            if ($this->isRecordedResolution($ticket) && $ticket->resolved_at) {
+            if ($this->isRecordedResolution($ticket) === true && $ticket->resolved_at !== null) {
                 $month = $ticket->resolved_at->copy()->setTimezone($timezone)->format('Y-m');
-                if ($values->has($month)) {
+                if ($values->has($month) === true) {
                     $monthCounts = $values->get($month);
                     $monthCounts['resolved']++;
                     $values->put($month, $monthCounts);
@@ -441,7 +446,7 @@ class AnalyticsService
 
                 foreach ($group as $ticket) {
                     if ($ticket->classification === Ticket::CLASSIFICATION_NEEDS_RESOLUTION) {
-                        $counts[$this->isRecordedResolution($ticket) ? 'resolved' : 'submitted']++;
+                        $counts[$this->isRecordedResolution($ticket) === true ? 'resolved' : 'submitted']++;
                     } elseif ($ticket->classification === Ticket::CLASSIFICATION_INFORMATIONAL) {
                         $counts['informational']++;
                     } elseif ($ticket->classification === Ticket::CLASSIFICATION_INVALID) {
@@ -452,13 +457,13 @@ class AnalyticsService
                 }
 
                 return [
-                    'id' => is_numeric($categoryId) ? (int) $categoryId : null,
+                    'id' => is_numeric($categoryId) === true ? (int) $categoryId : null,
                     'name' => $group->first()?->complaint?->category?->name ?? 'Uncategorized',
                     'segments' => $counts,
                     'total' => array_sum($counts),
                 ];
             })
-            ->sort(fn (array $left, array $right) => $right['total'] <=> $left['total'] ?: strcmp($left['name'], $right['name']))
+            ->sort(fn (array $left, array $right) => $this->compareCountsThenName($left, $right, 'total'))
             ->values();
 
         $representedCategoryIds = $rows->pluck('id')->filter()->all();
@@ -478,13 +483,28 @@ class AnalyticsService
                     'segments' => $zeroCounts,
                     'total' => 0,
                 ]))
-            ->sort(fn (array $left, array $right) => $right['total'] <=> $left['total'] ?: strcmp($left['name'], $right['name']))
+            ->sort(fn (array $left, array $right) => $this->compareCountsThenName($left, $right, 'total'))
             ->values();
 
         return [
             'rows' => $rows->all(),
             'empty_category_count' => $rows->where('total', 0)->count(),
         ];
+    }
+
+    private function labelOrDefault(?string $label, string $fallback): string
+    {
+        return match ($label) {
+            null, '', '0' => $fallback,
+            default => $label,
+        };
+    }
+
+    private function compareCountsThenName(array $left, array $right, string $countKey): int
+    {
+        $order = $right[$countKey] <=> $left[$countKey];
+
+        return $order !== 0 ? $order : strcmp($left['name'], $right['name']);
     }
 
     protected function labelledStatusCounts(array $statusCounts): array
@@ -517,7 +537,7 @@ class AnalyticsService
             ->count();
 
         return [
-            'rate' => $eligible ? round($resolved / $eligible * 100, 2) : 0,
+            'rate' => $eligible > 0 ? round($resolved / $eligible * 100, 2) : 0,
             'resolved' => $resolved,
             'total' => $eligible,
             'needs_resolution_total' => $needsResolution->count(),
@@ -553,7 +573,7 @@ class AnalyticsService
             $end = $ticket->resolved_at;
             $committee = $ticket->auditLogs->contains('action', 'referral_outcome_recorded');
 
-            if (! $start || ! $end || $end->lt($start)) {
+            if ($start === null || $end === null || $end->lt($start) === true) {
                 return [
                     'ticket_id' => $ticket->id,
                     'category' => $ticket->complaint?->category?->name ?? 'Uncategorized',
@@ -585,7 +605,7 @@ class AnalyticsService
 
             foreach ($waitIntervals as $interval) {
                 $hasStartEvent = $events->contains('action', $interval['start']);
-                if (! $hasStartEvent && $interval['timestamp']) {
+                if ($hasStartEvent === false && $interval['timestamp'] !== null) {
                     $events->push(['action' => $interval['start'], 'at' => $interval['timestamp'], 'id' => 0]);
                 }
             }
@@ -604,7 +624,7 @@ class AnalyticsService
             foreach ($events as $event) {
                 [$type, $edge] = $actions[$event['action']];
                 $at = $event['at'];
-                if ($at->lt($start) || $at->gt($end)) {
+                if ($at->lt($start) === true || $at->gt($end) === true) {
                     $fallback = true;
                     continue;
                 }
@@ -615,7 +635,7 @@ class AnalyticsService
                 }
 
                 $intervalStart = array_shift($openIntervals[$type]);
-                if (! $intervalStart || $at->lt($intervalStart)) {
+                if ($intervalStart === null || $at->lt($intervalStart) === true) {
                     $fallback = true;
                     continue;
                 }
@@ -632,7 +652,7 @@ class AnalyticsService
                 $fallback = true;
             }
 
-            $activeSeconds = $fallback ? $elapsedSeconds : $elapsedSeconds - $waitSeconds;
+            $activeSeconds = $fallback === true ? $elapsedSeconds : $elapsedSeconds - $waitSeconds;
 
             return [
                 'ticket_id' => $ticket->id,
@@ -648,8 +668,8 @@ class AnalyticsService
             $durations = $group->pluck('days')->filter(fn ($days) => $days !== null)->values();
 
             return [
-                'average_days' => $durations->isNotEmpty() ? round($durations->avg(), 1) : null,
-                'median_days' => $durations->isNotEmpty() ? round($durations->median(), 1) : null,
+                'average_days' => $durations->isEmpty() === true ? null : round($durations->avg(), 1),
+                'median_days' => $durations->isEmpty() === true ? null : round($durations->median(), 1),
                 'ticket_count' => $durations->count(),
                 'fallback_count' => ($all ?? $group)->where('fallback', true)->count(),
             ];
@@ -701,7 +721,7 @@ class AnalyticsService
         foreach ($tickets as $ticket) {
             $logs = $ticket->auditLogs->sortBy(fn ($event) => [$event->created_at?->getTimestamp() ?? 0, $event->id])->values();
             $assignedHandler = $ticket->assignee ?? $ticket->currentHandler;
-            if ($assignedHandler && in_array($assignedHandler->role, [User::ROLE_RECIPIENT, User::ROLE_SDS_ADMIN], true)) {
+            if ($assignedHandler !== null && in_array($assignedHandler->role, [User::ROLE_RECIPIENT, User::ROLE_SDS_ADMIN], true) === true) {
                 $assignedHandlerId = (int) $assignedHandler->id;
                 $handlerIds[] = $assignedHandlerId;
                 $assignedTicketsByHandler[$assignedHandlerId][$ticket->id] = true;
@@ -709,8 +729,8 @@ class AnalyticsService
             $submittedAt = $ticket->complaint?->created_at;
             $reviewEvent = $logs
                 ->filter(fn ($event) => in_array($event->action, $staffActions, true))
-                ->first(fn ($event) => $submittedAt && $event->created_at && $event->created_at->greaterThanOrEqualTo($submittedAt));
-            if ($reviewEvent && $submittedAt) {
+                ->first(fn ($event) => $submittedAt !== null && $event->created_at?->greaterThanOrEqualTo($submittedAt) === true);
+            if ($reviewEvent !== null && $submittedAt !== null) {
                 $reviewDurations[] = ($reviewEvent->created_at->getTimestamp() - $submittedAt->getTimestamp()) / 86400;
             }
 
@@ -718,10 +738,10 @@ class AnalyticsService
             foreach ($logs as $event) {
                 if ($event->action === 'ticket_assigned') {
                     $pendingAssignment = $event->created_at;
-                } elseif ($event->action === 'ticket_acknowledged' && $pendingAssignment && $event->created_at?->greaterThanOrEqualTo($pendingAssignment)) {
+                } elseif ($event->action === 'ticket_acknowledged' && $pendingAssignment !== null && $event->created_at?->greaterThanOrEqualTo($pendingAssignment) === true) {
                     $days = ($event->created_at->getTimestamp() - $pendingAssignment->getTimestamp()) / 86400;
                     $acknowledgmentDurations[] = $days;
-                    if ($event->performed_by) {
+                    if ((int) $event->performed_by !== 0) {
                         $acknowledgmentsByHandler[$event->performed_by][] = $days;
                         $handlerIds[] = (int) $event->performed_by;
                     }
@@ -731,21 +751,21 @@ class AnalyticsService
 
             $resolutionEvents = $logs->where('action', 'complaint_resolved');
             foreach ($resolutionEvents as $event) {
-                if ($event->performed_by) {
+                if ((int) $event->performed_by !== 0) {
                     $handlerIds[] = (int) $event->performed_by;
                 }
             }
-            if ($resolutionEvents->isNotEmpty() && $this->isRecordedResolution($ticket)) {
+            if ($resolutionEvents->isNotEmpty() === true && $this->isRecordedResolution($ticket) === true) {
                 $resolvedTicketIds[$ticket->id] = true;
                 $lastResolution = $resolutionEvents->last();
-                if ($lastResolution->performed_by) {
+                if ((int) $lastResolution->performed_by !== 0) {
                     $resolvedByHandler[$lastResolution->performed_by][$ticket->id] = true;
                 }
             }
-            if ($logs->contains('action', 'referral_outcome_recorded') || $this->isRecordedResolution($ticket)) {
+            if ($logs->contains('action', 'referral_outcome_recorded') === true || $this->isRecordedResolution($ticket) === true) {
                 $resolvedTicketIds[$ticket->id] = true;
             }
-            if ($logs->contains('action', 'further_action_requested')) {
+            if ($logs->contains('action', 'further_action_requested') === true) {
                 $furtherActionTicketIds[$ticket->id] = true;
             }
             $reopenCount += $logs->where('action', 'ticket_reopened_from_resolved')->count();
@@ -758,9 +778,9 @@ class AnalyticsService
                 ];
             }
 
-            if (! $ticket->isForwardedInformational() && in_array($ticket->status, $openStatuses, true)) {
-                $handlerId = $ticket->assigned_to ?: $ticket->current_handler_id;
-                if ($handlerId) {
+            if ($ticket->isForwardedInformational() === false && in_array($ticket->status, $openStatuses, true) === true) {
+                $handlerId = (int) $ticket->assigned_to === 0 ? $ticket->current_handler_id : $ticket->assigned_to;
+                if ((int) $handlerId !== 0) {
                     $handlerIds[] = (int) $handlerId;
                     $handlerOpenTickets[$handlerId][] = $ticket;
                 }
@@ -774,8 +794,8 @@ class AnalyticsService
                 ->sortBy(fn ($event) => [$event->created_at?->getTimestamp() ?? 0, $event->id])
                 ->last();
             $entry = $timeEntries->get($ticket->id);
-            if (! $lastResolution?->performed_by || ! $entry || $entry['committee'] || $entry['days'] === null
-                || ! $this->isRecordedResolution($ticket)) {
+            if ((int) $lastResolution?->performed_by === 0 || $entry === null || $entry['committee'] === true || $entry['days'] === null
+                || $this->isRecordedResolution($ticket) === false) {
                 continue;
             }
 
@@ -783,7 +803,7 @@ class AnalyticsService
             $handlerIds[] = $handlerId;
 
             $assignmentEvent = $this->assignmentEventForHandler($ticket, $lastResolution->performer, $lastResolution->created_at);
-            if (! $assignmentEvent?->created_at) {
+            if ($assignmentEvent?->created_at === null) {
                 $handlingFallbacksByHandler[$handlerId] = ($handlingFallbacksByHandler[$handlerId] ?? 0) + 1;
                 $handlingDays = $entry['days'];
             } else {
@@ -808,15 +828,15 @@ class AnalyticsService
         foreach ($handlers as $handler) {
             $handlerId = (int) $handler->id;
             $handlerRows[] = array_merge($this->performanceRow(
-                $handler->table_name ?: 'Staff member',
-                $handler->recipient?->unit ?: 'SDS Office',
+                $this->labelOrDefault($handler->table_name, 'Staff member'),
+                $this->labelOrDefault($handler->recipient?->unit, 'SDS Office'),
                 [$handlerId],
                 $handlerOpenTickets,
                 $acknowledgmentsByHandler,
                 $resolvedByHandler,
                 $handlingByHandlerAndCategory,
             ), [
-                'designation' => $handler->recipient?->designation ?: '—',
+                'designation' => $this->labelOrDefault($handler->recipient?->designation, '—'),
             ], $this->handlerPerformanceDetails(
                 $handlerId,
                 $assignedTicketsByHandler,
@@ -827,9 +847,9 @@ class AnalyticsService
                 $ratingsByHandler,
             ));
         }
-        usort($handlerRows, fn ($left, $right) => $right['open_tickets'] <=> $left['open_tickets'] ?: strcmp($left['name'], $right['name']));
+        usort($handlerRows, fn ($left, $right) => $this->compareCountsThenName($left, $right, 'open_tickets'));
 
-        $handlerIdsByUnit = $handlers->groupBy(fn ($handler) => $handler->recipient?->unit ?: 'SDS Office', true);
+        $handlerIdsByUnit = $handlers->groupBy(fn ($handler) => $this->labelOrDefault($handler->recipient?->unit, 'SDS Office'), true);
         $officeRows = [];
         foreach ($handlerIdsByUnit as $unit => $unitHandlers) {
             $officeRows[] = $this->performanceRow(
@@ -842,12 +862,12 @@ class AnalyticsService
                 $handlingByHandlerAndCategory,
             );
         }
-        usort($officeRows, fn ($left, $right) => $right['open_tickets'] <=> $left['open_tickets'] ?: strcmp($left['name'], $right['name']));
+        usort($officeRows, fn ($left, $right) => $this->compareCountsThenName($left, $right, 'open_tickets'));
 
         return [
             'review_time' => $this->durationSummary($reviewDurations),
             'acknowledgment_time' => $this->durationSummary($acknowledgmentDurations),
-            'further_action_rate' => count($resolvedTicketIds)
+            'further_action_rate' => $resolvedTicketIds !== []
                 ? round(count(array_intersect_key($furtherActionTicketIds, $resolvedTicketIds)) / count($resolvedTicketIds) * 100, 1)
                 : 0,
             'resolved_ticket_count' => count($resolvedTicketIds),
@@ -882,20 +902,20 @@ class AnalyticsService
         return [
             'user_id' => $handlerId,
             'assigned_tickets' => $assignedCount,
-            'resolved_percentage' => $assignedCount ? round($resolvedCount / $assignedCount * 100, 1) : 0,
-            'acknowledgment_average_days' => $acknowledgments ? round(array_sum($acknowledgments) / count($acknowledgments), 1) : null,
+            'resolved_percentage' => $assignedCount > 0 ? round($resolvedCount / $assignedCount * 100, 1) : 0,
+            'acknowledgment_average_days' => $acknowledgments !== [] ? round(array_sum($acknowledgments) / count($acknowledgments), 1) : null,
             'acknowledgment_count' => count($acknowledgments),
-            'handling_average_days' => $handlingDurations ? round(array_sum($handlingDurations) / count($handlingDurations), 1) : null,
+            'handling_average_days' => $handlingDurations !== [] ? round(array_sum($handlingDurations) / count($handlingDurations), 1) : null,
             'handling_count' => count($handlingDurations),
             'handling_fallback_count' => $handlingFallbacksByHandler[$handlerId] ?? 0,
-            'rating_average' => $ratings ? round(array_sum($ratings) / count($ratings), 1) : null,
+            'rating_average' => $ratings !== [] ? round(array_sum($ratings) / count($ratings), 1) : null,
             'rating_count' => count($ratings),
         ];
     }
 
     protected function assignmentEventForHandler(Ticket $ticket, ?User $handler, ?Carbon $resolvedAt): ?AuditLog
     {
-        if (! $handler || ! $resolvedAt) {
+        if ($handler === null || $resolvedAt === null) {
             return null;
         }
 
@@ -921,7 +941,7 @@ class AnalyticsService
 
     protected function activeHandlingDaysFrom(Ticket $ticket, ?Carbon $start, ?Carbon $end): ?float
     {
-        if (! $start || ! $end || $end->lt($start)) {
+        if ($start === null || $end === null || $end->lt($start) === true) {
             return null;
         }
 
@@ -946,7 +966,7 @@ class AnalyticsService
             ->values();
 
         foreach ($intervals as $interval) {
-            if (! $events->contains('action', $interval['start']) && $interval['timestamp']) {
+            if ($events->contains('action', $interval['start']) === false && $interval['timestamp'] !== null) {
                 $events->push(['action' => $interval['start'], 'at' => $interval['timestamp'], 'id' => 0]);
             }
         }
@@ -957,8 +977,11 @@ class AnalyticsService
         ]);
         $open = ['clarification' => [], 'referral' => []];
         $waitSeconds = 0;
-        $events = $events->sort(fn ($left, $right) => $left['at']->getTimestamp() <=> $right['at']->getTimestamp()
-            ?: $left['id'] <=> $right['id'])->values();
+        $events = $events->sort(function ($left, $right) {
+            $timeOrder = $left['at']->getTimestamp() <=> $right['at']->getTimestamp();
+
+            return $timeOrder !== 0 ? $timeOrder : $left['id'] <=> $right['id'];
+        })->values();
 
         foreach ($events as $event) {
             [$type, $edge] = $actions[$event['action']];
@@ -968,13 +991,13 @@ class AnalyticsService
             }
 
             $intervalStart = array_shift($open[$type]);
-            if (! $intervalStart || $event['at']->lt($intervalStart)) {
+            if ($intervalStart === null || $event['at']->lt($intervalStart) === true) {
                 return null;
             }
 
-            $overlapStart = $intervalStart->greaterThan($start) ? $intervalStart : $start;
-            $overlapEnd = $event['at']->lessThan($end) ? $event['at'] : $end;
-            if ($overlapEnd->gt($overlapStart)) {
+            $overlapStart = $intervalStart->greaterThan($start) === true ? $intervalStart : $start;
+            $overlapEnd = $event['at']->lessThan($end) === true ? $event['at'] : $end;
+            if ($overlapEnd->gt($overlapStart) === true) {
                 $waitSeconds += $overlapEnd->getTimestamp() - $overlapStart->getTimestamp();
             }
         }
@@ -1001,7 +1024,7 @@ class AnalyticsService
             $followed = $logs
                 ->slice($index + 1, $nextRequestIndex - $index - 1)
                 ->contains(fn ($event) => $event->performer?->role === User::ROLE_SDS_ADMIN);
-            $counts[] = $followed ? 1 : 0;
+            $counts[] = $followed === true ? 1 : 0;
         }
 
         return $counts;
@@ -1010,8 +1033,8 @@ class AnalyticsService
     protected function durationSummary(array $durations): array
     {
         return [
-            'average_days' => $durations ? round(array_sum($durations) / count($durations), 1) : null,
-            'median_days' => $durations ? round(collect($durations)->median(), 1) : null,
+            'average_days' => $durations !== [] ? round(array_sum($durations) / count($durations), 1) : null,
+            'median_days' => $durations !== [] ? round(collect($durations)->median(), 1) : null,
             'sample_count' => count($durations),
         ];
     }
@@ -1042,7 +1065,7 @@ class AnalyticsService
             ];
         }
         $openAges = $openTickets
-            ->map(fn ($ticket) => $ticket->complaint?->created_at
+            ->map(fn ($ticket) => $ticket->complaint?->created_at !== null
                 ? max(0, now()->getTimestamp() - $ticket->complaint->created_at->getTimestamp()) / 86400
                 : null)
             ->filter(fn ($age) => $age !== null);
@@ -1051,7 +1074,7 @@ class AnalyticsService
             'name' => $name,
             'unit' => $unit,
             'open_tickets' => $openTickets->count(),
-            'oldest_open_ticket_age_days' => $openAges->isNotEmpty() ? round($openAges->max(), 1) : null,
+            'oldest_open_ticket_age_days' => $openAges->isNotEmpty() === true ? round($openAges->max(), 1) : null,
             'median_acknowledgment_days' => count($acknowledgmentDurations) >= 3 ? round(collect($acknowledgmentDurations)->median(), 1) : null,
             'acknowledgment_ticket_count' => count($acknowledgmentDurations),
             'handling_by_category' => $handlingCategories,
@@ -1063,8 +1086,8 @@ class AnalyticsService
     protected function buildInsights(Collection $categoryCounts, Collection $durations, Collection $escalations, Collection $tickets, int $identified): array
     {
         $topCategory = $categoryCounts->sortDesc()->keys()->first() ?? 'No category';
-        $anonymousRate = $tickets->count() ? round(($tickets->count() - $identified) / $tickets->count() * 100) : 0;
-        return [$topCategory . ' generated the highest number of tickets.', $durations->isNotEmpty() ? 'Resolved tickets averaged ' . round($durations->avg(), 1) . ' days of active handling.' : 'Resolution timing will appear after tickets are resolved.', $escalations->isNotEmpty() ? $escalations->pluck('ticket_id')->unique()->count() . ' tickets required escalation.' : 'No escalated tickets in this period.', 'Anonymous submissions account for ' . $anonymousRate . '% of total tickets.'];
+        $anonymousRate = $tickets->isNotEmpty() === true ? round(($tickets->count() - $identified) / $tickets->count() * 100) : 0;
+        return [$topCategory . ' generated the highest number of tickets.', $durations->isNotEmpty() === true ? 'Resolved tickets averaged ' . round($durations->avg(), 1) . ' days of active handling.' : 'Resolution timing will appear after tickets are resolved.', $escalations->isNotEmpty() === true ? $escalations->pluck('ticket_id')->unique()->count() . ' tickets required escalation.' : 'No escalated tickets in this period.', 'Anonymous submissions account for ' . $anonymousRate . '% of total tickets.'];
     }
 
     public function getReportData(array $filters = []): array
@@ -1185,28 +1208,28 @@ class AnalyticsService
 
     protected function buildPeriodRange(array $filters, string $range): array
     {
-        $start = isset($filters['start_date']) && filled($filters['start_date'])
+        $start = filled($filters['start_date'] ?? null) === true
             ? Carbon::parse($filters['start_date'])->startOfDay()
             : null;
 
-        $end = isset($filters['end_date']) && filled($filters['end_date'])
+        $end = filled($filters['end_date'] ?? null) === true
             ? Carbon::parse($filters['end_date'])->endOfDay()
             : null;
 
-        if (! $start || ! $end) {
+        if ($start === null || $end === null) {
             if ($range === 'week') {
-                $end = $end ?: Carbon::now()->endOfWeek();
-                $start = $start ?: Carbon::now()->subWeeks(11)->startOfWeek();
+                $end ??= Carbon::now()->endOfWeek();
+                $start ??= Carbon::now()->subWeeks(11)->startOfWeek();
             } elseif ($range === 'month') {
-                $end = $end ?: Carbon::now()->endOfMonth();
-                $start = $start ?: Carbon::now()->subMonths(11)->startOfMonth();
+                $end ??= Carbon::now()->endOfMonth();
+                $start ??= Carbon::now()->subMonths(11)->startOfMonth();
             } else {
-                $end = $end ?: Carbon::now()->endOfDay();
-                $start = $start ?: Carbon::now()->subDays(13)->startOfDay();
+                $end ??= Carbon::now()->endOfDay();
+                $start ??= Carbon::now()->subDays(13)->startOfDay();
             }
         }
 
-        if ($start && $end && $start->gt($end)) {
+        if ($start->gt($end) === true) {
             [$start, $end] = [$end, $start];
         }
 
@@ -1246,23 +1269,23 @@ class AnalyticsService
             'unclassified',
         ], true);
 
-        if ($statusFilterEnabled && filled($filters['status'] ?? null)) {
+        if ($statusFilterEnabled === true && filled($filters['status'] ?? null) === true) {
             if ($classification === 'unclassified'
-                && ! in_array($filters['status'], Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true)) {
+                && in_array($filters['status'], Ticket::UNCLASSIFIED_DISPLAY_STATUSES, true) === false) {
                 $query->whereRaw('1 = 0');
             } else {
                 $query->where('status', $filters['status']);
             }
         }
 
-        if (filled($filters['recipient_id'] ?? null)) {
+        if (filled($filters['recipient_id'] ?? null) === true) {
             $query->where(function ($tickets) use ($filters) {
                 $tickets->where('assigned_to', $filters['recipient_id'])->orWhere('current_handler_id', $filters['recipient_id']);
                 $tickets->orWhereHas('forwardedRecipient', fn ($recipient) => $recipient->where('user_id', $filters['recipient_id']));
             });
         }
 
-        if (filled($filters['classification'] ?? null)) {
+        if (filled($filters['classification'] ?? null) === true) {
             if ($filters['classification'] === 'unclassified') {
                 $query->whereNull('classification');
             } else {
@@ -1270,7 +1293,7 @@ class AnalyticsService
             }
         }
 
-        if (filled($filters['unit'] ?? null)) {
+        if (filled($filters['unit'] ?? null) === true) {
             $query->where(function ($tickets) use ($filters) {
                 $tickets->whereHas('assignee.recipient', fn ($recipient) => $recipient->where('unit', $filters['unit']))
                     ->orWhereHas('currentHandler.recipient', fn ($recipient) => $recipient->where('unit', $filters['unit']))
@@ -1283,15 +1306,15 @@ class AnalyticsService
 
     protected function applyComplaintFilters(Builder $query, array $filters): Builder
     {
-        if (isset($filters['category_id']) && filled($filters['category_id'])) {
+        if (filled($filters['category_id'] ?? null) === true) {
             $query->where('category_id', $filters['category_id']);
         }
 
-        if (isset($filters['start_date']) && filled($filters['start_date'])) {
+        if (filled($filters['start_date'] ?? null) === true) {
             $query->where('created_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
         }
 
-        if (isset($filters['end_date']) && filled($filters['end_date'])) {
+        if (filled($filters['end_date'] ?? null) === true) {
             $query->where('created_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
